@@ -2,7 +2,7 @@ name: Verify Android app
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
   pull_request:
   workflow_dispatch:
 
@@ -30,7 +30,21 @@ jobs:
         with:
           gradle-version: '9.3.1'
       - name: Test, lint, and build debug APK
-        run: gradle :app:testDebugUnitTest :app:lintRelease :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace
+        # Retry only when a repository rate-limits the runner. Test, lint and compile failures stop at once.
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if gradle :app:testDebugUnitTest :app:lintRelease :app:assembleDebug \
+                --no-daemon --no-configuration-cache --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
+              exit 0
+            fi
+            grep -q 'status code 429' "$RUNNER_TEMP/gradle.log" || exit 1
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::Repository returned HTTP 429, retrying (attempt $attempt of 3)"
+              sleep $((attempt * 60))
+            fi
+          done
+          exit 1
       - name: Upload CI test APK
         uses: actions/upload-artifact@v4
         with:
