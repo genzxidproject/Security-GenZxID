@@ -3,8 +3,6 @@ package com.example.ui.home
 import androidx.compose.foundation.background
 import com.example.ui.components.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +30,8 @@ import com.example.data.ssh.DockerContainer
 import com.example.data.ssh.isControllableContainer
 import com.example.data.ssh.SshTerminalSession
 import com.example.ui.i18n.tr
+import com.example.ui.theme.glassBorder
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -104,21 +104,23 @@ internal fun DockerOverview(containers: List<DockerContainer>?, failed: Boolean,
         total == 0 -> tr("Belum ada container.", "No containers yet.")
         else -> tr("Container aktif", "Running containers")
     }
-    MetricTile(Icons.Outlined.ViewInAr, "Docker", if (total > 0) "$running/$total" else if (containers != null) "0" else "—", caption,
-        if (failed) "docker_retry" else "docker_all", when {
-            failed -> onRetry
-            total > 0 -> ({ showAll = true })
-            else -> null
-        }) {
-        if (total in 1..9) {
-            val track = colors.surfaceContainerHighest
-            Canvas(Modifier.size(30.dp, 24.dp)) {
-                repeat(total) { i ->
-                    val x = size.width * (i % 3 + .5f) / 3
-                    val y = center.y + (i / 3 - (total - 1) / 3 / 2f) * 8.dp.toPx()
-                    drawCircle(if (i < running) colors.primary else track, 2.5.dp.toPx(), Offset(x, y))
-                }
+    val action: (() -> Unit)? = when {
+        failed -> onRetry
+        total > 0 -> ({ showAll = true })
+        else -> null
+    }
+    Surface(Modifier.fillMaxWidth().testTag(if (failed) "docker_retry" else "docker_all"), shape = RoundedCornerShape(20.dp),
+        color = colors.surface, border = glassBorder()) {
+        Row(Modifier.then(if (action == null) Modifier else Modifier.springPress().clickable(onClick = action))
+            .heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(Icons.Outlined.ViewInAr, null, Modifier.size(24.dp), tint = colors.primary)
+            Column(Modifier.weight(1f)) {
+                Text("Docker", fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(caption, color = colors.onSurfaceVariant, fontSize = 12.sp, lineHeight = 16.sp)
             }
+            Text(if (total > 0) "$running/$total" else if (containers != null) "0" else "—", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            if (action != null) Icon(Icons.Default.ChevronRight, null, Modifier.size(16.dp))
         }
     }
     if (showAll && opened == null) FixedListDialog(onDismiss = { showAll = false }) {

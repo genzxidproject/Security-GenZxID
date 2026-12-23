@@ -50,6 +50,10 @@ internal fun HomeLayout(host: String, onSettings: () -> Unit, onRefresh: (() -> 
                 RoundIcon(Icons.Outlined.Dns, tr("Profil server", "Server profiles"))
             }
             Column(Modifier.weight(1f).padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Icon(Icons.Outlined.Shield, null, Modifier.size(13.dp), tint = colors.primary)
+                    Text("Security GenZxID", color = colors.primary, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
                 Text(tr("Dasbor", "Dashboard"), color = colors.onBackground, fontSize = 20.sp, lineHeight = 25.sp,
                     letterSpacing = (-.5).sp, fontWeight = FontWeight.Bold)
                 Text(host, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,

@@ -23,7 +23,7 @@ import java.io.InputStream
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
-private const val REPO = "knxxy205/Hermes-Home"
+private const val REPO = "genzxidproject/Security-GenZxID"
 private const val MAX_APK = 128L * 1024 * 1024
 private val tagPattern = Regex("v([0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6})(?:-beta\\.[0-9]{1,6})?")
 private val codePattern = Regex("<!-- hermes-version-code: ([1-9][0-9]{0,9}) -->")
@@ -32,6 +32,9 @@ internal val previewBuild = BuildConfig.APPLICATION_ID.endsWith(".preview")
 
 private const val MAX_HIGHLIGHTS = 6
 private const val MAX_HIGHLIGHT_LENGTH = 240
+private const val MAX_SECTION_ITEMS = 20
+private const val MAX_BODY = 8_000
+private const val MAX_HISTORY = 30
 
 internal data class AppUpdate(
     val tag: String,
@@ -46,7 +49,7 @@ internal data class AppUpdate(
     }
     val notes get() = ReleaseNotes(highlightsId, highlightsEn)
     val version get() = tagPattern.matchEntire(tag)!!.groupValues[1]
-    fun filename(preview: Boolean) = if (preview) "Hermes-Home-Preview-$tag.apk" else "Hermes-Home-$tag.apk"
+    fun filename(preview: Boolean) = if (preview) "Security-GenZxID-Preview-$tag.apk" else "Security-GenZxID-$tag.apk"
     fun url(preview: Boolean) = "https://github.com/$REPO/releases/download/$tag/${filename(preview)}"
     fun encode() = JSONObject().put("tag", tag).put("code", code).put("size", size).put("sha256", sha256)
         .put("highlightsId", JSONArray(highlightsId)).put("highlightsEn", JSONArray(highlightsEn)).toString()
@@ -79,28 +82,68 @@ internal fun installedReleaseNotes(context: Context): ReleaseNotes? = try {
 }
 
 private fun releaseCode(body: String) = codePattern.find(body)?.groupValues?.get(1)?.toIntOrNull()
-private fun parseReleaseNotes(body: String) = ReleaseNotes(
-    releaseHighlights(body, "### Yang baru"), releaseHighlights(body, "### What's new")
-)
+private fun parseReleaseNotes(body: String) = ReleaseNotes(highlights(body, false), highlights(body, true))
 
-// The release workflow publishes localized Markdown lists. Show only their bullet text.
-private fun releaseHighlights(body: String, heading: String): List<String> = body.lineSequence()
-    .map(String::trim)
-    .dropWhile { it != heading && !it.startsWith("$heading in ") }
-    .drop(1)
-    .takeWhile { it.isEmpty() || it.startsWith("- ") }
-    .filter { it.startsWith("- ") }
-    .map { it.drop(2).trim() }
-    .filter { it.isNotEmpty() && it.length <= MAX_HIGHLIGHT_LENGTH }
-    .take(MAX_HIGHLIGHTS)
-    .toList()
+private val indonesianHeadings = listOf("Fitur baru", "Perbaikan", "Perubahan UI", "Yang baru")
+private val englishHeadings = listOf("New features", "Fixes", "UI changes", "What's new")
+
+internal data class ChangeSection(val title: String, val items: List<String>)
+
+/** Release notes are Markdown lists under known headings. Anything else in the body is ignored. */
+internal fun changelog(body: String, english: Boolean): List<ChangeSection> {
+    val known = if (english) englishHeadings else indonesianHeadings
+    val sections = mutableListOf<Pair<String, MutableList<String>>>()
+    var open: MutableList<String>? = null
+    for (line in body.lineSequence().map(String::trim)) {
+        when {
+            line.startsWith("### ") -> {
+                val heading = line.drop(4)
+                val title = known.firstOrNull { heading == it || heading.startsWith("$it in ") }
+                open = title?.let { mutableListOf<String>().also { items -> sections += title to items } }
+            }
+            line.startsWith("- ") -> line.drop(2).trim().takeIf { it.isNotEmpty() && it.length <= MAX_HIGHLIGHT_LENGTH }
+                ?.let { open?.add(it) }
+            line.isNotEmpty() -> open = null
+        }
+    }
+    return sections.filter { it.second.isNotEmpty() }.map { ChangeSection(it.first, it.second.take(MAX_SECTION_ITEMS)) }
+}
+
+private fun highlights(body: String, english: Boolean) =
+    changelog(body, english).flatMap { it.items }.take(MAX_HIGHLIGHTS)
+
+internal enum class UpdateChannel { BETA, STABLE }
+
+/** One published release, shown in the version history. */
+internal data class ReleaseEntry(val tag: String, val code: Int, val date: String, val beta: Boolean, val body: String) {
+    fun visibleOn(channel: UpdateChannel) = channel == UpdateChannel.BETA || !beta
+    fun json() = JSONObject().put("tag", tag).put("code", code).put("date", date).put("beta", beta).put("body", body)
+
+    companion object {
+        fun from(json: JSONObject) = ReleaseEntry(json.getString("tag"), json.getInt("code"), json.getString("date"),
+            json.getBoolean("beta"), json.getString("body"))
+    }
+}
+
+private fun JSONObject.isBeta() = optBoolean("prerelease", true) || "-beta." in optString("tag_name")
+
+internal fun releaseHistory(releases: JSONArray): List<ReleaseEntry> = (0 until releases.length()).mapNotNull { index ->
+    val release = releases.optJSONObject(index) ?: return@mapNotNull null
+    val tag = release.optString("tag_name")
+    if (release.optBoolean("draft", true) || release.isNull("published_at") || !tagPattern.matches(tag)) return@mapNotNull null
+    val body = release.optString("body")
+    val code = releaseCode(body) ?: return@mapNotNull null
+    ReleaseEntry(tag, code, release.optString("published_at").take(10), release.isBeta(), body.take(MAX_BODY))
+}.sortedByDescending { it.code }.take(MAX_HISTORY)
 
 // Android versionCode is authoritative: two beta releases can have the same versionName.
-internal fun findUpdate(releases: JSONArray, current: Int, preview: Boolean): AppUpdate? {
+internal fun findUpdate(releases: JSONArray, current: Int, preview: Boolean,
+                        channel: UpdateChannel = UpdateChannel.BETA): AppUpdate? {
     var best: AppUpdate? = null
     for (i in 0 until releases.length()) {
         val release = releases.optJSONObject(i) ?: continue
         if (release.optBoolean("draft", true) || release.isNull("published_at")) continue
+        if (channel == UpdateChannel.STABLE && release.isBeta()) continue
         val tag = release.optString("tag_name")
         if (!tagPattern.matches(tag)) continue
         val body = release.optString("body")
@@ -189,10 +232,10 @@ internal class AppUpdates(client: OkHttpClient = OkHttpClient()) {
         throw IOException()
     }
 
-    suspend fun check(): AppUpdate? = get("https://api.github.com/repos/$REPO/releases?per_page=20") { body ->
+    suspend fun releases(): JSONArray = get("https://api.github.com/repos/$REPO/releases?per_page=30") { body ->
         val bytes = ByteArrayOutputStream()
         com.example.data.sftp.FilePreview.copyBounded(body.byteStream(), bytes, 2L * 1024 * 1024)
-        findUpdate(JSONArray(bytes.toString("UTF-8")), BuildConfig.VERSION_CODE, previewBuild)
+        JSONArray(bytes.toString("UTF-8"))
     }
 
     suspend fun download(context: Context, update: AppUpdate, onProgress: (Int) -> Unit): File {

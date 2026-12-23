@@ -39,6 +39,27 @@ internal object UpdateStatus {
         context.getSystemService(NotificationManager::class.java).cancel(NOTICE)
     }
 
+    fun channel(context: Context) =
+        if (prefs(context).getString("channel", null) == UpdateChannel.STABLE.name) UpdateChannel.STABLE else UpdateChannel.BETA
+
+    /** A candidate found on the other channel must not be offered after switching. */
+    fun setChannel(context: Context, channel: UpdateChannel) {
+        prefs(context).edit().putString("channel", channel.name).remove("candidate").apply()
+        context.getSystemService(NotificationManager::class.java).cancel(NOTICE)
+        revision.value++
+    }
+
+    fun history(context: Context): List<ReleaseEntry> = runCatching {
+        val items = org.json.JSONArray(prefs(context).getString("history", "[]"))
+        List(items.length()) { ReleaseEntry.from(items.getJSONObject(it)) }
+    }.getOrDefault(emptyList())
+
+    fun recordHistory(context: Context, entries: List<ReleaseEntry>) {
+        val items = org.json.JSONArray()
+        entries.forEach { items.put(it.json()) }
+        prefs(context).edit().putString("history", items.toString()).apply()
+    }
+
     fun schedule(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean("automatic", enabled).apply()
         val manager = WorkManager.getInstance(context)
@@ -81,7 +102,12 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         if (!UpdateStatus.enabled(applicationContext)) return@withContext Result.success()
         try {
-            UpdateStatus.record(applicationContext, AppUpdates().check(), background = true)
+            val channel = UpdateStatus.channel(applicationContext)
+            val releases = AppUpdates().releases()
+            UpdateStatus.recordHistory(applicationContext, releaseHistory(releases))
+            // Ignore the answer if the channel changed while the request was running.
+            if (channel == UpdateStatus.channel(applicationContext)) UpdateStatus.record(applicationContext,
+                findUpdate(releases, BuildConfig.VERSION_CODE, previewBuild, channel), background = true)
             Result.success()
         } catch (cancel: CancellationException) { throw cancel }
         catch (_: Exception) { if (runAttemptCount < 2) Result.retry() else Result.failure() }

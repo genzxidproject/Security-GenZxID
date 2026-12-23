@@ -63,6 +63,29 @@ class AppUpdatesTest {
         assertEquals(update, AppUpdate.decode(update.encode()))
     }
 
+    @Test fun stableChannelSkipsBetaReleases() {
+        val stable = next.copy(tag = "v1.5.0")
+        val beta = next.copy(code = next.code + 1, tag = "v1.6.0-beta.1")
+        val releases = JSONArray().put(release(beta)).put(release(stable).put("prerelease", false))
+        assertEquals(beta, findUpdate(releases, next.code - 1, false, UpdateChannel.BETA))
+        assertEquals(stable, findUpdate(releases, next.code - 1, false, UpdateChannel.STABLE))
+        assertNull(findUpdate(JSONArray().put(release(beta)), next.code - 1, false, UpdateChannel.STABLE))
+        // A beta-suffixed tag stays on Beta even if it was not marked as a prerelease.
+        assertNull(findUpdate(JSONArray().put(release(beta).put("prerelease", false)), next.code - 1, false, UpdateChannel.STABLE))
+    }
+
+    @Test fun historyKeepsDatesAndCategorizedChangelogPerLanguage() {
+        val body = "<!-- hermes-version-code: 12 -->\n### Fitur baru\n- Satu\n### Perbaikan\n- Dua\n### New features\n- One\n" +
+            "### UI changes\n- Three\n\nSHA-256: abc\n- not a change"
+        val releases = JSONArray().put(release(next).put("body", body)).put(release(next).put("draft", true))
+        val entry = releaseHistory(releases).single()
+        assertEquals("2026-12-14", entry.date)
+        assertTrue(entry.beta)
+        assertEquals(listOf("Fitur baru", "Perbaikan"), changelog(entry.body, false).map { it.title })
+        assertEquals(listOf("One", "Three"), changelog(entry.body, true).flatMap { it.items })
+        assertEquals(entry, ReleaseEntry.from(entry.json()))
+    }
+
     @Test fun olderCacheWithoutHighlightsRemainsReadable() {
         val oldCache = JSONObject(next.encode()).apply {
             remove("highlightsId")

@@ -1,0 +1,181 @@
+name: Publish signed release
+
+# Called by "Verify Android app" after tests and lint pass.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    runs-on: ubuntu-24.04
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      tag: ${{ steps.plan.outputs.tag }}
+      previous_tag: ${{ steps.plan.outputs.previous_tag }}
+      filename: ${{ steps.plan.outputs.filename }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+    env:
+      SIGNING_KEYSTORE_BASE64: ${{ secrets.GENZXID_KEYSTORE_BASE64 }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.GENZXID_KEYSTORE_PASSWORD }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.GENZXID_KEY_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.GENZXID_KEY_ALIAS }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Plan the release
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          python3 scripts/release_metadata.py "$RUNNER_TEMP/releases.json" > "$RUNNER_TEMP/plan.env"
+          cat "$RUNNER_TEMP/plan.env"
+          if [ -z "$SIGNING_KEYSTORE_BASE64" ] || [ -z "$RELEASE_STORE_PASSWORD" ] || [ -z "$RELEASE_KEY_PASSWORD" ] || [ -z "$RELEASE_KEY_ALIAS" ]; then
+            echo "::warning::Nothing published: the GENZXID_* signing secrets are not set. See docs/release-build.md."
+            sed -i 's/^publish=.*/publish=false/' "$RUNNER_TEMP/plan.env"
+          fi
+          if grep -q '^prerelease=false' "$RUNNER_TEMP/plan.env" && [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo 'Stable releases are published from main only.' >&2
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/plan.env" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v5
+        if: steps.plan.outputs.publish == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.plan.outputs.publish == 'true'
+        with:
+          gradle-version: '9.3.1'
+      - name: Build signed APK
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/release-signing.jks
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$RELEASE_KEYSTORE_PATH"' EXIT
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RELEASE_KEYSTORE_PATH"
+          for attempt in 1 2 3; do
+            if gradle :app:assembleRelease --no-daemon --no-configuration-cache --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
+              exit 0
+            fi
+            grep -qE 'status code 429|InstallFailedException' "$RUNNER_TEMP/gradle.log" || exit 1
+            [ "$attempt" -lt 3 ] && sleep $((attempt * 60))
+          done
+          exit 1
+      - name: Verify package, version and signature
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_FILENAME: ${{ steps.plan.outputs.filename }}
+          PREVIOUS_TAG: ${{ steps.plan.outputs.previous_tag }}
+          APP_VERSION: ${{ steps.plan.outputs.version }}
+          VERSION_CODE: ${{ steps.plan.outputs.code }}
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          certificate() { "$TOOLS/apksigner" verify --print-certs "$1" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'; }
+          "$TOOLS/aapt" dump badging "$APK" > "$RUNNER_TEMP/badging.txt"
+          head -n 1 "$RUNNER_TEMP/badging.txt" | grep -F "name='com.aistudio.homeserver.thns' versionCode='$VERSION_CODE' versionName='$APP_VERSION'"
+          if grep -q 'application-debuggable' "$RUNNER_TEMP/badging.txt"; then echo 'APK is debuggable.' >&2; exit 1; fi
+          CERT=$(certificate "$APK")
+          test -n "$CERT"
+          # Android only updates an app signed with the same key as the installed one.
+          if [ -n "$PREVIOUS_TAG" ]; then
+            gh release download "$PREVIOUS_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Security-GenZxID-v*.apk' --dir previous-apk
+            OLD=$(certificate previous-apk/*.apk)
+            test "$CERT" = "$OLD" || { echo "Signing certificate differs from $PREVIOUS_TAG; users could not update." >&2; exit 1; }
+          fi
+          mkdir -p release-assets
+          cp "$APK" "release-assets/$APK_FILENAME"
+          (cd release-assets && sha256sum "$APK_FILENAME" > SHA256SUMS.txt)
+          echo "Signing certificate SHA-256: $CERT" > release-assets/signature.txt
+          cp LICENSE PRIVACY.md SECURITY.md THIRD_PARTY_NOTICES.md release-assets/
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.publish == 'true'
+        with:
+          name: security-genzxid-signed-apk
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 14
+
+  # Start the signed APK on an emulator, over the previous release when one exists.
+  smoke:
+    needs: sign
+    if: needs.sign.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: security-genzxid-signed-apk
+          path: release-assets/
+      - name: Download previous release
+        if: needs.sign.outputs.previous_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_TAG: ${{ needs.sign.outputs.previous_tag }}
+        run: gh release download "$PREVIOUS_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Security-GenZxID-v*.apk' --dir previous-apk
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install, upgrade and start on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 12
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disk-size: 2048M
+          disable-animations: true
+          emulator-boot-timeout: 180
+          script: |
+            if ls previous-apk/*.apk >/dev/null 2>&1; then adb -e install previous-apk/*.apk && adb -e install -r release-assets/*.apk; fi
+            python3 scripts/smoke_android_startup.py release-assets/*.apk --output startup-report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-genzxid-startup-diagnostics
+          path: startup-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    needs: [sign, smoke]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: security-genzxid-signed-apk
+          path: release-assets/
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.sign.outputs.tag }}
+          PRERELEASE: ${{ needs.sign.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          {
+            cat app/src/main/assets/whats-new.md
+            printf '\nPackage: com.aistudio.homeserver.thns\n\n'
+            cat release-assets/signature.txt
+            printf '\nCommit: %s\n' "$GITHUB_SHA"
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Security GenZxID $TAG" --notes-file "$RUNNER_TEMP/notes.md" --prerelease="$PRERELEASE"
+          echo "Published: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

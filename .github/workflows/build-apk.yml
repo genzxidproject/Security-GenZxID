@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: verify-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push must not interrupt a release that is being published.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -72,3 +73,11 @@ jobs:
             app/build/reports/lint-results-release.*
           if-no-files-found: ignore
           retention-days: 7
+
+  release:
+    needs: verify
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/obsidian-glass')
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    secrets: inherit

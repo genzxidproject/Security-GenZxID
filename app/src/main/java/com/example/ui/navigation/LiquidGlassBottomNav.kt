@@ -254,7 +254,7 @@ private fun GlassTab(
         .selectable(selected, interactionSource = interaction, indication = null, role = Role.Tab, onClick = onClick)
         .testTag(tab.tag).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(icon, null, tint = color, modifier = Modifier.size(24.dp).graphicsLayer {
+        Icon(icon, null, tint = if (selected) accent else accent.copy(alpha = .78f), modifier = Modifier.size(24.dp).graphicsLayer {
             val pulse = bounce.value - 1f
             scaleX = bounce.value
             scaleY = bounce.value
