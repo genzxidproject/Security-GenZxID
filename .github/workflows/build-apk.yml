@@ -30,7 +30,7 @@ jobs:
         with:
           gradle-version: '9.3.1'
       - name: Test, lint, and build debug APK
-        # Retry only when a repository rate-limits the runner. Test, lint and compile failures stop at once.
+        # Retry only download failures (rate limit, SDK/NDK install). Test, lint and compile failures stop at once.
         run: |
           set -o pipefail
           for attempt in 1 2 3; do
@@ -38,9 +38,9 @@ jobs:
                 --no-daemon --no-configuration-cache --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
               exit 0
             fi
-            grep -q 'status code 429' "$RUNNER_TEMP/gradle.log" || exit 1
+            grep -qE 'status code 429|InstallFailedException' "$RUNNER_TEMP/gradle.log" || exit 1
             if [ "$attempt" -lt 3 ]; then
-              echo "::warning::Repository returned HTTP 429, retrying (attempt $attempt of 3)"
+              echo "::warning::A download failed, retrying (attempt $attempt of 3)"
               sleep $((attempt * 60))
             fi
           done
