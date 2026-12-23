@@ -6,7 +6,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-val PrimaryBlue = Color(0xFF3B82F6)
+val PrimaryBlue = Color(0xFF45A8FF)
 internal val LocalDarkAppearance = staticCompositionLocalOf { false }
 val IsDarkAppearance: Boolean @Composable @ReadOnlyComposable get() = LocalDarkAppearance.current
 
@@ -31,12 +31,12 @@ val BurntOrange: Color @Composable @ReadOnlyComposable get() = MaterialTheme.col
 val BurntOrangeLight: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
 val BurntOrangeDim: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primaryContainer
 val BurntOrangeBadgeBg: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primaryContainer
-val BurntOrangeBorder: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF45658F) else Color(0xFFD5E5FC)
+val BurntOrangeBorder: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF28695F) else Color(0xFFB8E9DF)
 val BurntOrangePillBg: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primaryContainer
 
 val TerminalBg: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHigh
 val TerminalGreen: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF83D8B8) else Color(0xFF0F6B55)
-val TerminalCyan: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF89CAFA) else Color(0xFF216AAB)
+val TerminalCyan: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF45A8FF) else Color(0xFF287ED6)
 val TerminalYellow: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFFE7C47C) else Color(0xFF87600D)
 val TerminalRed: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.error
 val TerminalWhite: Color @Composable @ReadOnlyComposable get() = Ink

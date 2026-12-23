@@ -73,9 +73,9 @@ fun LiquidGlassBottomNav(
     val indicatorShape = RoundedCornerShape(18.dp)
     val palette = if (darkTheme) com.example.ui.theme.DarkColorScheme else com.example.ui.theme.LightColorScheme
     val accent = if (darkTheme) palette.primary else palette.onPrimaryContainer
-    val idle = if (darkTheme) Color(0xFFA8B5CC) else Color(0xFF475569)
-    val tint = if (darkTheme) Color(0xFF192234) else Color(0xFFF9FBFF)
-    val edge = if (darkTheme) Color.White.copy(alpha = .09f) else Color(0xFFDBE5F4)
+    val idle = if (darkTheme) Color(0xFFA8BCC7) else Color(0xFF475F69)
+    val tint = if (darkTheme) Color(0xE60D1722) else Color(0xFFF9FCFD)
+    val edge = if (darkTheme) Color(0xFF63F0D4).copy(alpha = .18f) else Color(0xFFC9DFE4)
     val density = LocalDensity.current
     val barHeight = (64 + 12 * (density.fontScale - 1f).coerceIn(0f, 1f)).dp
 
