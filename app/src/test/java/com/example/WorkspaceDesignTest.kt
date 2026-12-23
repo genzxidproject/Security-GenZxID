@@ -84,7 +84,7 @@ class WorkspaceDesignTest {
             compose.runOnIdle { back.onBackPressed() }
             compose.onNodeWithText("F12").assertDoesNotExist()
             compose.onNodeWithContentDescription("Cari output").performClick()
-            compose.onNodeWithTag("terminal_search").performTextInput("Hermes")
+            compose.onNodeWithTag("terminal_search").performTextInput("GenZxID")
             compose.waitUntil(5000) { compose.onAllNodesWithText("1/1").fetchSemanticsNodes().isNotEmpty() }
             capture("search-small")
             compose.runOnIdle { back.onBackPressed() }

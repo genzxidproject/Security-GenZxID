@@ -356,7 +356,7 @@ class HomeScreenTest {
             compose.onNodeWithTag("selection_actions").assertDoesNotExist()
             compose.runOnIdle {
                 val clipboard = root.context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                assertTrue(clipboard.primaryClip?.getItemAt(0)?.text.toString() == "Hermes")
+                assertTrue(clipboard.primaryClip?.getItemAt(0)?.text.toString() == "Security")
             }
             capture("terminal-small")
         } finally { manager.destroy() }
