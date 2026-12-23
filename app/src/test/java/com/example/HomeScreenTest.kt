@@ -76,6 +76,34 @@ class HomeScreenTest {
         header.assertDoesNotExist()
     }
 
+    @Test fun chartNeverBridgesMissingOrUnmeasuredReadings() {
+        fun at(second: Long, cpu: Float?) = com.example.ui.home.MetricSample(second * 1000, cpu, null)
+        val runs = com.example.ui.home.sampleRuns(listOf(at(0, .1f), at(10, .2f), at(20, null), at(30, .3f), at(300, .4f))) { it.cpu }
+        assertEquals(listOf(2, 1, 1), runs.map { it.size })
+        assertTrue(com.example.ui.home.sampleRuns(listOf(at(0, .1f))) { it.memory }.isEmpty())
+    }
+
+    @Test fun obsidianDashboardWithCollectedSamples() {
+        val history = (0..30).map {
+            com.example.ui.home.MetricSample(it * 10_000L, .30f + (it % 5) * .04f, .62f + (it % 7) * .01f)
+        }
+        compose.setContent {
+            MyApplicationTheme(darkTheme = true) {
+                Box(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.background)) {
+                    HomeLayout("demo@example.org:22", {}, {}, false) {
+                        ServerOverview(ServerMetrics(.32f, Capacity(2_684_354, 4_194_304), Capacity(7_340_032, 52_428_800), 86525),
+                            300_000, false, {}, {}, history) {
+                            DockerOverview(parseContainers("web|nginx:alpine|running"), false) {}
+                        }
+                    }
+                    TailHarnessBottomNav(AppTab.HOME, {}, Modifier.align(Alignment.BottomCenter), animationsEnabled = false)
+                }
+            }
+        }
+        compose.onNodeWithTag("usage_chart").assertExists()
+        capture("obsidian-dashboard")
+    }
+
     @Test fun snapshotAndRetryHaveSeparateStates() {
         val metrics = ServerMetrics(.25f, Capacity(3_145_728, 4_194_304), Capacity(7_340_032, 52_428_800), 86525)
         var retried = false

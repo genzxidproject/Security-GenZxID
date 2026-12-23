@@ -57,6 +57,7 @@ internal fun HomeScreen(
     var updated by remember(session, connection, target) { mutableStateOf(0L) }
     var failed by remember(session, connection, target) { mutableStateOf(false) }
     var handledRefresh by remember { mutableIntStateOf(0) }
+    val history = remember(session, connection, target) { mutableStateListOf<MetricSample>() }
     LaunchedEffect(session, connection, target, active, owner, refresh) {
         if (!active || !connected) return@LaunchedEffect
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -70,8 +71,11 @@ internal fun HomeScreen(
             while (true) {
                 loading = true
                 try {
-                    metrics = session.metrics()
+                    val sample = session.metrics()
+                    metrics = sample
                     updated = System.currentTimeMillis()
+                    history += MetricSample(updated, sample.cpu, sample.memory?.fraction)
+                    if (history.size > MAX_METRIC_SAMPLES) history.removeAt(0)
                     failed = false
                 } catch (cancel: CancellationException) {
                     throw cancel
@@ -90,7 +94,7 @@ internal fun HomeScreen(
         "${target.sshUser}@${target.sshHost}:${target.sshPort}" else tr("Belum ada host", "No host configured")
     HomeLayout(host, onSettings, if (connected) ({ refresh++ }) else null, loading) {
         if (connected) {
-            ServerOverview(metrics, updated, failed, onRefresh = { refresh++ }, onTerminal = { onTerminal(null) }) {
+            ServerOverview(metrics, updated, failed, onRefresh = { refresh++ }, onTerminal = { onTerminal(null) }, history = history) {
                 key(session, connection, target) { DockerPanel(session, refresh, active) }
             }
         } else {

@@ -2,7 +2,6 @@ package com.example.ui.home
 
 import androidx.compose.foundation.background
 import com.example.ui.components.*
-import com.example.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.Offset
@@ -14,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -104,7 +104,7 @@ internal fun DockerOverview(containers: List<DockerContainer>?, failed: Boolean,
         total == 0 -> tr("Belum ada container.", "No containers yet.")
         else -> tr("Container aktif", "Running containers")
     }
-    MetricTile(Icons.Default.ViewInAr, "Docker", if (total > 0) "$running/$total" else if (containers != null) "0" else "—", caption,
+    MetricTile(Icons.Outlined.ViewInAr, "Docker", if (total > 0) "$running/$total" else if (containers != null) "0" else "—", caption,
         if (failed) "docker_retry" else "docker_all", when {
             failed -> onRetry
             total > 0 -> ({ showAll = true })
@@ -124,7 +124,7 @@ internal fun DockerOverview(containers: List<DockerContainer>?, failed: Boolean,
     if (showAll && opened == null) FixedListDialog(onDismiss = { showAll = false }) {
         Column(Modifier.fillMaxWidth().testTag("docker_list")) {
             Row(Modifier.padding(start = 14.dp).testTag("docker_header"), verticalAlignment = Alignment.CenterVertically) {
-                CompanionArt(Pal.Server, Modifier.size(56.dp))
+                Icon(Icons.Outlined.ViewInAr, null, Modifier.padding(8.dp).size(32.dp), tint = colors.primary)
                 Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 12.dp)) {
                     Text("Docker · $total", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     if (containers != null) Text(tr("$running aktif · ${total - running} tidak aktif",
@@ -173,7 +173,7 @@ private fun ContainerFilter(query: String, onQuery: (String) -> Unit, filter: Do
     Column(Modifier.padding(horizontal = 12.dp).testTag("docker_filter"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedTextField(query, onQuery, Modifier.fillMaxWidth().testTag("docker_search"), singleLine = true, shape = FieldShape,
             placeholder = { Text(tr("Cari nama atau image", "Search name or image")) },
-            leadingIcon = { MiniArt(R.drawable.pal_search, size = 24) })
+            leadingIcon = { Icon(Icons.Outlined.Search, null) })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(DockerFilter.ALL to tr("Semua", "All"), DockerFilter.RUNNING to tr("Menyala", "Up"),
                 DockerFilter.STOPPED to tr("Nonaktif", "Down")).forEach { (value, label) ->
@@ -215,7 +215,7 @@ private fun ContainerDialog(item: DockerContainer, control: DockerControl, targe
     FixedListDialog(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth().testTag("container_dialog")) {
             Row(Modifier.padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                MiniArt(R.drawable.pal_container, size = 44)
+                Icon(Icons.Outlined.ViewInAr, null, Modifier.size(36.dp), tint = colors.primary)
                 Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 12.dp)) {
                     Text(item.name, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                     Text(item.image, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2)
@@ -268,7 +268,7 @@ private fun ContainerDialog(item: DockerContainer, control: DockerControl, targe
         val danger = action != DockerAction.START
         AlertDialog(onDismissRequest = { confirm = null }, modifier = Modifier.testTag("container_confirm_dialog"),
             shape = PanelShape, containerColor = colors.surface,
-            icon = { MiniArt(if (action == DockerAction.RESTART) R.drawable.pal_refresh else R.drawable.pal_container, size = 52) },
+            icon = { Icon(if (action == DockerAction.RESTART) Icons.Outlined.Refresh else Icons.Outlined.ViewInAr, null, Modifier.size(40.dp)) },
             title = { Text(tr("$label ${item.name}?", "$label ${item.name}?"), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 26.sp) },
             text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -383,7 +383,7 @@ private fun ContainerRow(item: DockerContainer, onOpen: (() -> Unit)? = null) {
             .testTag("docker_row_${item.name}") else Modifier).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniArt(R.drawable.pal_container, size = 26)
+            Icon(Icons.Outlined.ViewInAr, null, Modifier.size(22.dp), tint = colors.primary)
             Text(item.name, Modifier.weight(1f), fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
             Row(Modifier.background(tint.copy(alpha = .10f), FieldShape).padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

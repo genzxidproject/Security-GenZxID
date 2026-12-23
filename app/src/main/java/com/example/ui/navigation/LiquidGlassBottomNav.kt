@@ -1,8 +1,5 @@
 package com.example.ui.navigation
 
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
-import com.example.R
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -16,6 +13,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -242,19 +242,19 @@ private fun GlassTab(
         AppTab.SETTINGS -> tr("Setelan", "Settings")
         else -> tab.title
     }
-    val illustration = when (tab) {
-        AppTab.HOME -> R.drawable.tab_home
-        AppTab.TERMINAL -> R.drawable.tab_terminal
-        AppTab.FILES -> R.drawable.tab_files
-        AppTab.HERMES -> R.drawable.tab_chat
-        AppTab.SETTINGS -> R.drawable.tab_settings
+    val icon = when (tab) {
+        AppTab.HOME -> Icons.Outlined.Home
+        AppTab.TERMINAL -> Icons.Outlined.Terminal
+        AppTab.FILES -> Icons.Outlined.Folder
+        AppTab.HERMES -> Icons.Outlined.Forum
+        AppTab.SETTINGS -> Icons.Outlined.Settings
     }
     Column(modifier.clip(RoundedCornerShape(14.dp))
         .then(if (focused) Modifier.border(2.dp, accent, RoundedCornerShape(14.dp)) else Modifier)
         .selectable(selected, interactionSource = interaction, indication = null, role = Role.Tab, onClick = onClick)
         .testTag(tab.tag).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Image(painterResource(illustration), null, Modifier.size(28.dp).graphicsLayer {
+        Icon(icon, null, tint = color, modifier = Modifier.size(24.dp).graphicsLayer {
             val pulse = bounce.value - 1f
             scaleX = bounce.value
             scaleY = bounce.value

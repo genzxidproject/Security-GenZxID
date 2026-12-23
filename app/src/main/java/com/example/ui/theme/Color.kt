@@ -48,6 +48,6 @@ val SuccessContainer: Color @Composable @ReadOnlyComposable get() = if (IsDarkAp
 val CodeSurface: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF172233) else Color(0xFFF3F3F3)
 val UserMessageSurface: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF22354E) else Color(0xFFEEF3FB)
 
-/** RAM accent from the Obsidian Glass palette. Light appearance keeps the primary color. */
+/** RAM accent from the Obsidian Glass palette. Darker in light appearance for contrast. */
 val MemoryAccent: Color @Composable @ReadOnlyComposable get() =
-    if (IsDarkAppearance) Color(0xFFB084FF) else MaterialTheme.colorScheme.primary
+    if (IsDarkAppearance) Color(0xFFB084FF) else Color(0xFF6D3FC4)
