@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.preferences.AppPreferencesStore
 
 internal val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF008F79), onPrimary = Color.White,
+    primary = Color(0xFF00695B), onPrimary = Color.White,
     primaryContainer = Color(0xFFC9FFF3), onPrimaryContainer = Color(0xFF005346),
     secondary = Color(0xFF287ED6), onSecondary = Color.White,
     secondaryContainer = Color(0xFFD8ECFF), onSecondaryContainer = Color(0xFF104D85),
@@ -25,7 +25,7 @@ internal val LightColorScheme = lightColorScheme(
     tertiaryContainer = Color(0xFFF0E1FF), onTertiaryContainer = Color(0xFF512783),
     background = Color(0xFFF3F8FA), onBackground = Color(0xFF14232D),
     surface = Color(0xFFFFFFFF), onSurface = Color(0xFF14232D),
-    surfaceVariant = Color(0xFFEAF2F5), onSurfaceVariant = Color(0xFF536A75),
+    surfaceVariant = Color(0xFFEAF2F5), onSurfaceVariant = Color(0xFF4C626D),
     surfaceDim = Color(0xFFE0EAEE), surfaceBright = Color.White,
     surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF3F8FA),
     surfaceContainer = Color(0xFFEAF2F5), surfaceContainerHigh = Color(0xFFE0EAEE),
