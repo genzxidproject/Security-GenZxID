@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 70 70" fill="none">
+<g transform="rotate(-8 32 32)">
+<path d="M9 34C6 2 55 0 55 34" stroke="white" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<path fill="white" d="M9 31C9 5 55 4 55 31Q55 50 32 50Q26 57 18 56L20 47Q9 43 9 31" stroke="white" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M23 28v3m18-3v3m-13 3q4 6 8 0" stroke="white" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M17 35h4m22 0h4" stroke="white" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M8 29v11m48-11v11" stroke="white" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M56 41q-3 6-14 5" stroke="white" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M39 46h4" stroke="white" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(54 9)">
+<path d="M0-5V5M-5 0H5" stroke="white" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="rotate(-8 32 32)">
+<path stroke="#5286ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M9 34C6 2 55 0 55 34"/>
+<path fill="#b69bfa" d="M9 31C9 5 55 4 55 31Q55 50 32 50Q26 57 18 56L20 47Q9 43 9 31"/>
+<path stroke="#101624" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M23 28v3m18-3v3m-13 3q4 6 8 0"/>
+<path stroke="#ffa585" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M17 35h4m22 0h4"/>
+<path stroke="#5286ff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M8 29v11m48-11v11"/>
+<path stroke="#c7e6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M56 41q-3 6-14 5"/>
+<path stroke="#c7e6ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M39 46h4"/>
+</g>
+<g transform="translate(54 9)">
+<path stroke="#ffdb73" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-5V5M-5 0H5"/>
+</g>
+</svg>

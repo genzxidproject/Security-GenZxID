@@ -1,0 +1,7 @@
+<resources>
+    <string name="files_downloading">Mengunduh file</string>
+    <string name="files_download_count">Mengunduh %1$d dari %2$d</string>
+    <string name="files_download_cancel">Batalkan unduhan</string>
+    <string name="files_download_cancelled">Unduhan dibatalkan. File yang sudah tersimpan tetap tersedia.</string>
+    <string name="files_download_failed">Ada file yang gagal disimpan. Cek koneksi, ruang penyimpanan, dan izin folder.</string>
+</resources>

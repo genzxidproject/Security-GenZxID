@@ -1,0 +1,26 @@
+<resources>
+    <string name="upload_preparing">Menyiapkan unggahan</string>
+    <string name="upload_unlock">Buka kunci untuk melihat rincian</string>
+    <string name="upload_progress_count">Mengunggah %1$d dari %2$d</string>
+    <string name="upload_progress_percent">%1$s · %2$d%%</string>
+    <string name="upload_result_names">%1$s · %2$s</string>
+    <string name="upload_more_names">%1$s +%2$d</string>
+    <string name="upload_file_fallback">File</string>
+    <string name="upload_destination">Tujuan · %1$s</string>
+    <string name="upload_view_result">Lihat hasil</string>
+    <string name="upload_view_folder">Lihat folder</string>
+    <string name="upload_retry_failed">Ulangi yang gagal (%1$d)</string>
+    <string name="upload_new">Baru</string>
+    <string name="upload_size_unknown">Ukuran tidak diketahui</string>
+    <string name="upload_source_error">File sumber tidak bisa dibaca. Pilih ulang file.</string>
+    <string name="upload_access_error">Akses tulis ditolak. Periksa izin folder.</string>
+    <string name="upload_location_error">Folder tujuan tidak tersedia. Periksa lokasi folder.</string>
+    <string name="upload_space_error">Ruang penyimpanan server tidak cukup.</string>
+    <string name="upload_connection_error">Koneksi terputus. Periksa jaringan lalu coba lagi.</string>
+    <string name="upload_auth_error">Koneksi aman gagal. Periksa pengaturan server.</string>
+    <string name="upload_size_error">Ukuran file tidak cocok. Ulangi upload.</string>
+    <string name="upload_unknown_error">Upload terhenti. Periksa tujuan lalu coba lagi.</string>
+    <string name="upload_duplicate_names">Nama tujuan sudah dipakai atau file di server berubah. Coba lagi untuk meninjau tujuan.</string>
+    <string name="upload_enqueued">Upload masuk antrean latar belakang (%1$d)</string>
+    <string name="upload_reselect_failed">Pilih hanya file dengan nama yang sama seperti file yang gagal diunggah.</string>
+</resources>

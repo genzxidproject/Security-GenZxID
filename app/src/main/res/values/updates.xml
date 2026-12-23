@@ -1,0 +1,5 @@
+<resources>
+    <string name="update_channel">App updates</string>
+    <string name="update_available">Hermes Home %1$s is available</string>
+    <string name="update_review">Tap to review and download the update.</string>
+</resources>

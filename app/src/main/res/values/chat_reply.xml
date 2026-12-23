@@ -1,0 +1,10 @@
+<resources>
+    <string name="chat_reply_channel">Chat replies</string>
+    <string name="chat_reply_title">Waiting for a reply</string>
+    <string name="chat_reply_open">Open chat to view progress or stop waiting.</string>
+    <string name="chat_reply_ready">Reply ready</string>
+    <string name="chat_reply_read">Tap to open chat.</string>
+    <string name="chat_reply_failed">Reply needs attention</string>
+    <string name="chat_reply_results">Completed replies</string>
+    <string name="chat_reply_input">Your input is needed</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="ssh_status_title">Terminal SSH</string>
+    <string name="ssh_status_counts">%1$d terhubung · %2$d sedang menyambung</string>
+    <string name="ssh_local_active">Terminal HP aktif</string>
+    <string name="ssh_open_terminal">Ketuk untuk membuka Terminal</string>
+    <string name="ssh_disconnect_confirm">Putuskan semua SSH…</string>
+    <string name="ssh_disconnect_action">Putuskan semua SSH</string>
+    <string name="ssh_loss_channel">Koneksi SSH terputus</string>
+    <string name="ssh_loss_title">Koneksi SSH terputus</string>
+    <string name="ssh_loss_summary">Buka Terminal untuk memeriksa sesi.</string>
+    <string name="ssh_waiting_network">Menunggu jaringan untuk menyambung ulang</string>
+</resources>

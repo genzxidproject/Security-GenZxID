@@ -1,0 +1,26 @@
+<resources>
+    <string name="upload_preparing">Preparing upload</string>
+    <string name="upload_unlock">Unlock to see details</string>
+    <string name="upload_progress_count">Uploading %1$d of %2$d</string>
+    <string name="upload_progress_percent">%1$s · %2$d%%</string>
+    <string name="upload_result_names">%1$s · %2$s</string>
+    <string name="upload_more_names">%1$s +%2$d</string>
+    <string name="upload_file_fallback">File</string>
+    <string name="upload_destination">Destination · %1$s</string>
+    <string name="upload_view_result">View results</string>
+    <string name="upload_view_folder">View folder</string>
+    <string name="upload_retry_failed">Retry failed files (%1$d)</string>
+    <string name="upload_new">New</string>
+    <string name="upload_size_unknown">Size unknown</string>
+    <string name="upload_source_error">Cannot read the source. Select the file again.</string>
+    <string name="upload_access_error">Write access denied. Check the folder permissions.</string>
+    <string name="upload_location_error">Destination folder unavailable. Check the path.</string>
+    <string name="upload_space_error">Not enough space on the server.</string>
+    <string name="upload_connection_error">Connection interrupted. Check the network and retry.</string>
+    <string name="upload_auth_error">Could not connect securely. Check your server settings.</string>
+    <string name="upload_size_error">File size verification failed. Retry the upload.</string>
+    <string name="upload_unknown_error">Upload interrupted. Check the destination and retry.</string>
+    <string name="upload_duplicate_names">The destination name is taken or the server file changed. Retry to review the destination.</string>
+    <string name="upload_enqueued">Upload queued in the background (%1$d)</string>
+    <string name="upload_reselect_failed">Select only files with the same names as the failed uploads.</string>
+</resources>

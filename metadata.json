@@ -1,0 +1,6 @@
+{
+  "name": "Hermes Home",
+  "description": "Android homeserver manager over Tailscale with SSH terminal, SFTP file browser, self-hosted Hermes AI chat, and encrypted settings",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

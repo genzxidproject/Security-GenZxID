@@ -1,0 +1,10 @@
+<resources>
+    <string name="chat_reply_channel">Balasan chat</string>
+    <string name="chat_reply_title">Menunggu balasan</string>
+    <string name="chat_reply_open">Buka chat untuk lihat progres atau berhenti menunggu.</string>
+    <string name="chat_reply_ready">Balasan sudah siap</string>
+    <string name="chat_reply_read">Ketuk untuk membuka chat.</string>
+    <string name="chat_reply_failed">Balasan perlu dicek</string>
+    <string name="chat_reply_results">Balasan selesai</string>
+    <string name="chat_reply_input">Perlu respons kamu</string>
+</resources>

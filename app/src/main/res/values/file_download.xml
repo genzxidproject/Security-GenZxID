@@ -1,0 +1,7 @@
+<resources>
+    <string name="files_downloading">Downloading files</string>
+    <string name="files_download_count">Downloading %1$d of %2$d</string>
+    <string name="files_download_cancel">Cancel download</string>
+    <string name="files_download_cancelled">Download cancelled. Files already saved are still available.</string>
+    <string name="files_download_failed">Could not save some files. Check your connection, storage space and folder permissions.</string>
+</resources>

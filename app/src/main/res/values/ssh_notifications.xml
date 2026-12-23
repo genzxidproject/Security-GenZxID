@@ -1,0 +1,12 @@
+<resources>
+    <string name="ssh_status_title">SSH terminal</string>
+    <string name="ssh_status_counts">%1$d connected · %2$d connecting</string>
+    <string name="ssh_local_active">Device terminal active</string>
+    <string name="ssh_open_terminal">Tap to open Terminal</string>
+    <string name="ssh_disconnect_confirm">Disconnect all SSH…</string>
+    <string name="ssh_disconnect_action">Disconnect all SSH</string>
+    <string name="ssh_loss_channel">SSH disconnections</string>
+    <string name="ssh_loss_title">SSH connection lost</string>
+    <string name="ssh_loss_summary">Open Terminal to check the session.</string>
+    <string name="ssh_waiting_network">Waiting for network to reconnect</string>
+</resources>

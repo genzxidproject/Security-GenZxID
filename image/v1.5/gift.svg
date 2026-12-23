@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 110" fill="none">
+<g transform="rotate(-7 54 54)">
+<path stroke="#214cbd" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M36 84v15H24m46-15v15h12"/>
+<path fill="#5286ff" d="M31 13H78Q93 13 93 28V53Q93 68 78 68H31Q16 68 16 53V28Q16 13 31 13Z"/>
+<path fill="#fffdf2" d="M33 20H76Q86 20 86 30V41Q86 51 76 51H33Q23 51 23 41V30Q23 20 33 20Z"/>
+<path stroke="#192f62" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M38 33v3m32-3v3m-21 2q5 7 11 0"/>
+<path fill="#ffae59" d="M19 57h71v32H19z"/>
+<path fill="#fff0b5" d="M49 53h12v36H49z"/>
+<path stroke="#487aff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M15 44Q-2 73 23 73m70-29q18 29-6 29"/>
+</g>
+<g transform="translate(91 14)">
+<path stroke="#ffdb73" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-5V5M-5 0H5"/>
+</g>
+<g transform="translate(11 23)">
+<path stroke="#ffdb73" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M0-5V5M-5 0H5"/>
+</g>
+<g transform="rotate(-7 54 54)">
+<path fill="#ffdb73" d="M17 53H92Q95 53 95 56V61Q95 64 92 64H17Q14 64 14 61V56Q14 53 17 53Z"/>
+<path fill="#fff0b5" d="M49 53h12v11H49z"/>
+</g>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 110 104" fill="none">
+<g transform="rotate(-6 50 47)">
+<path d="M32 72v11H22m45-11v11h10" stroke="white" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M17 47Q3 48 4 32m79 14q12-4 11-17" stroke="white" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path fill="white" d="M27 15H73Q87 15 87 29V62Q87 76 73 76H27Q13 76 13 62V29Q13 15 27 15Z" stroke="white" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path fill="white" d="M27 10H73Q87 10 87 24V57Q87 71 73 71H27Q13 71 13 57V24Q13 10 27 10Z" stroke="white" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path fill="white" d="M29 16H71Q81 16 81 26V52Q81 62 71 62H29Q19 62 19 52V26Q19 16 29 16Z" stroke="white" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M56 67h13" stroke="white" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="rotate(-6 50 47)">
+<path d="m29 31 9 8-9 8m18-1h12" stroke="white" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M66 31v7" stroke="white" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="rotate(-6 50 47)">
+<path stroke="#91bdff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M32 72v11H22m45-11v11h10"/>
+<path stroke="#91bdff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M17 47Q3 48 4 32m79 14q12-4 11-17"/>
+<path fill="#356aff" d="M27 15H73Q87 15 87 29V62Q87 76 73 76H27Q13 76 13 62V29Q13 15 27 15Z"/>
+<path fill="#6695ff" d="M27 10H73Q87 10 87 24V57Q87 71 73 71H27Q13 71 13 57V24Q13 10 27 10Z"/>
+<path fill="#101624" d="M29 16H71Q81 16 81 26V52Q81 62 71 62H29Q19 62 19 52V26Q19 16 29 16Z"/>
+<path stroke="#dbeeff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M56 67h13"/>
+</g>
+<g transform="rotate(-6 50 47)">
+<path stroke="#ffe496" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="m29 31 9 8-9 8m18-1h12"/>
+<path stroke="#dbeeff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M66 31v7"/>
+</g>
+</svg>
