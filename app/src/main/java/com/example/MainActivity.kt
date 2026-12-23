@@ -110,6 +110,8 @@ import com.example.ui.theme.TerminalGreen
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.IsDarkAppearance
+import com.example.ui.theme.obsidianBackdrop
+import com.example.R
 import com.example.ui.theme.resolveDarkAppearance
 import kotlinx.coroutines.launch
 import com.example.ui.i18n.tr
@@ -254,7 +256,7 @@ fun VaultLockScreen(onUnlockRequested: () -> Unit) {
         (context as? androidx.activity.ComponentActivity)?.enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
         onDispose { }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(NavyDarkBackground).safeDrawingPadding(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize().obsidianBackdrop().safeDrawingPadding(), contentAlignment = Alignment.Center) {
         val titleSize = if (maxWidth < 360.dp) 32.sp else 36.sp
         val minimumHeight = maxHeight
         Column(
@@ -268,10 +270,12 @@ fun VaultLockScreen(onUnlockRequested: () -> Unit) {
             CompanionArt(Pal.Guard, Modifier.widthIn(max = 320.dp).fillMaxWidth().aspectRatio(320f / 264f)
                 .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                     indication = null, onClickLabel = tr("Sapa Hermes", "Greet Hermes")) { greeting++ }, greeting)
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(12.dp))
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.gz_shield), null, Modifier.size(56.dp))
+            Spacer(Modifier.height(10.dp))
             Text(buildAnnotatedString {
-                append("Hermes ")
-                withStyle(SpanStyle(color = BurntOrange)) { append("Home") }
+                append("Security ")
+                withStyle(SpanStyle(color = BurntOrange)) { append("GenZxID") }
             }, color = TextPrimary, fontSize = titleSize,
                 fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(10.dp))
@@ -293,7 +297,7 @@ fun VaultLockScreen(onUnlockRequested: () -> Unit) {
                 shape = RoundedCornerShape(20.dp), colors = ButtonDefaults.buttonColors(containerColor = BurntOrange, contentColor = MaterialTheme.colorScheme.onPrimary)) {
                 Icon(Icons.Default.Lock, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(tr("Buka Hermes Home", "Open Hermes Home"), fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
+                Text(tr("Buka Security GenZxID", "Open Security GenZxID"), fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
             }
             Spacer(Modifier.height(14.dp))
             Text(tr("Akses lewat jaringan privat", "Access over a private network"), color = TextSecondary,

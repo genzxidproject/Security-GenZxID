@@ -7,6 +7,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import com.example.R
 import com.example.ui.theme.IsDarkAppearance
+import com.example.ui.theme.MemoryAccent
+import com.example.ui.theme.glassBorder
+import com.example.ui.theme.obsidianBackdrop
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,13 +48,13 @@ import kotlin.math.roundToInt
 internal fun HomeLayout(host: String, onSettings: () -> Unit, onRefresh: (() -> Unit)?, loading: Boolean,
                        content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().testTag("home_screen").background(colors.background).padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().testTag("home_screen").obsidianBackdrop().padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.widthIn(max = 600.dp).fillMaxWidth().heightIn(min = 68.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onSettings, Modifier.testTag("home_profiles")) {
                 RoundIcon(Icons.Default.Dns, tr("Profil server", "Server profiles"))
             }
             Column(Modifier.weight(1f).padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(tr("Beranda", "Home"), color = colors.onBackground, fontSize = 20.sp, lineHeight = 25.sp,
+                Text(tr("Dasbor", "Dashboard"), color = colors.onBackground, fontSize = 20.sp, lineHeight = 25.sp,
                     letterSpacing = (-.5).sp, fontWeight = FontWeight.Bold)
                 Text(host, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -87,7 +90,9 @@ private fun RoundIcon(icon: ImageVector, description: String? = null) {
 
 @Composable
 private fun Modifier.heroSurface(): Modifier {
+    val edge = glassBorder()
     return clip(RoundedCornerShape(23.dp)).background(MaterialTheme.colorScheme.surface)
+        .then(if (edge == null) Modifier else Modifier.border(edge, RoundedCornerShape(23.dp)))
 }
 
 @Composable
@@ -239,7 +244,7 @@ private fun TilePair(first: @Composable () -> Unit, second: @Composable () -> Un
 internal fun MetricTile(icon: ImageVector, title: String, value: String, caption: String, tag: String,
                         action: (() -> Unit)?, mark: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth().testTag(tag), shape = RoundedCornerShape(23.dp), color = colors.surface) {
+    Surface(Modifier.fillMaxWidth().testTag(tag), shape = RoundedCornerShape(23.dp), color = colors.surface, border = glassBorder()) {
         Column(Modifier.then(if (action == null) Modifier else Modifier.springPress().clickable(onClick = action))
             .padding(horizontal = 13.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -260,7 +265,8 @@ internal fun MetricTile(icon: ImageVector, title: String, value: String, caption
 @Composable
 private fun Meter(fraction: Float?, ring: Boolean, large: Boolean = false) {
     if (fraction == null) return
-    val mark = MaterialTheme.colorScheme.primary
+    // Bars show RAM, the ring shows disk.
+    val mark = if (ring) MaterialTheme.colorScheme.tertiary else MemoryAccent
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     Canvas(if (large) Modifier.size(70.dp) else Modifier.size(if (ring) 29.dp else 42.dp, 29.dp)) {
         if (ring) {
@@ -287,7 +293,7 @@ private fun Meter(fraction: Float?, ring: Boolean, large: Boolean = false) {
 @Composable
 internal fun ServicesHeader(count: Int, failed: Boolean, enabled: Boolean, onAdd: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(23.dp)) {
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(23.dp), border = glassBorder()) {
         Row(Modifier.springPress().clickable(enabled = enabled, onClick = onAdd).testTag("home_add_service")
             .padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             RoundIcon(Icons.Default.Language)

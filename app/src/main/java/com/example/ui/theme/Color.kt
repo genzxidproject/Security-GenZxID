@@ -31,19 +31,23 @@ val BurntOrange: Color @Composable @ReadOnlyComposable get() = MaterialTheme.col
 val BurntOrangeLight: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
 val BurntOrangeDim: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primaryContainer
 val BurntOrangeBadgeBg: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primaryContainer
-val BurntOrangeBorder: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF45658F) else Color(0xFFD5E5FC)
+val BurntOrangeBorder: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF1F6F65) else Color(0xFFD5E5FC)
 val BurntOrangePillBg: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primaryContainer
 
 val TerminalBg: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHigh
-val TerminalGreen: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF83D8B8) else Color(0xFF0F6B55)
-val TerminalCyan: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF89CAFA) else Color(0xFF216AAB)
-val TerminalYellow: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFFE7C47C) else Color(0xFF87600D)
+val TerminalGreen: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF24E5C1) else Color(0xFF0F6B55)
+val TerminalCyan: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF38A8FF) else Color(0xFF216AAB)
+val TerminalYellow: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFFFFC53D) else Color(0xFF87600D)
 val TerminalRed: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.error
 val TerminalWhite: Color @Composable @ReadOnlyComposable get() = Ink
 val TerminalGray: Color @Composable @ReadOnlyComposable get() = MutedInk
 val TextPrimary: Color @Composable @ReadOnlyComposable get() = Ink
 val TextSecondary: Color @Composable @ReadOnlyComposable get() = MutedInk
 val TextTertiary: Color @Composable @ReadOnlyComposable get() = MutedInk
-val SuccessContainer: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF17392F) else Color(0xFFE8F7F1)
+val SuccessContainer: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF0C332C) else Color(0xFFE8F7F1)
 val CodeSurface: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF172233) else Color(0xFFF3F3F3)
 val UserMessageSurface: Color @Composable @ReadOnlyComposable get() = if (IsDarkAppearance) Color(0xFF22354E) else Color(0xFFEEF3FB)
+
+/** RAM accent from the Obsidian Glass palette. Light appearance keeps the primary color. */
+val MemoryAccent: Color @Composable @ReadOnlyComposable get() =
+    if (IsDarkAppearance) Color(0xFFB084FF) else MaterialTheme.colorScheme.primary

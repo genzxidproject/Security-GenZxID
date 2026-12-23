@@ -38,25 +38,26 @@ internal val LightColorScheme = lightColorScheme(
     surfaceTint = Color.Transparent
 )
 
+// Obsidian Glass: deep navy surfaces with mint, blue and lavender accents.
 internal val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF91BDFF), onPrimary = Color(0xFF081F43),
-    primaryContainer = Color(0xFF183766), onPrimaryContainer = Color(0xFFD8E8FF),
-    secondary = Color(0xFF91BDFF), onSecondary = Color(0xFF081F43),
-    secondaryContainer = Color(0xFF223F67), onSecondaryContainer = Color(0xFFD8E8FF),
-    tertiary = Color(0xFF89CAFA), onTertiary = Color(0xFF102D43),
-    tertiaryContainer = Color(0xFF1E3D53), onTertiaryContainer = Color(0xFFD1EAFE),
-    background = Color(0xFF101624), onBackground = Color(0xFFE7EDF6),
-    surface = Color(0xFF192234), onSurface = Color(0xFFE7EDF6),
-    surfaceVariant = Color(0xFF263343), onSurfaceVariant = Color(0xFFB3C0D2),
-    surfaceDim = Color(0xFF0D131D), surfaceBright = Color(0xFF2C394A),
-    surfaceContainerLowest = Color(0xFF0D131D), surfaceContainerLow = Color(0xFF151E2B),
-    surfaceContainer = Color(0xFF202C3B), surfaceContainerHigh = Color(0xFF263343),
-    surfaceContainerHighest = Color(0xFF2C3B4D),
-    outline = Color(0xFF7D8DA4), outlineVariant = Color(0xFF2D394D),
-    error = Color(0xFFFFB4AB), onError = Color(0xFF5D1716),
-    errorContainer = Color(0xFF602323), onErrorContainer = Color(0xFFFFDAD5),
-    inverseSurface = Color(0xFFE7EDF6), inverseOnSurface = Color(0xFF192234),
-    inversePrimary = Color(0xFF225AD7), scrim = Color.Black,
+    primary = Color(0xFF24E5C1), onPrimary = Color(0xFF00261F),
+    primaryContainer = Color(0xFF0C3B36), onPrimaryContainer = Color(0xFFC9FFF3),
+    secondary = Color(0xFF24E5C1), onSecondary = Color(0xFF00261F),
+    secondaryContainer = Color(0xFF124641), onSecondaryContainer = Color(0xFFC9FFF3),
+    tertiary = Color(0xFF38A8FF), onTertiary = Color(0xFF001E33),
+    tertiaryContainer = Color(0xFF0F3456), onTertiaryContainer = Color(0xFFD3EBFF),
+    background = Color(0xFF070B14), onBackground = Color(0xFFEAF2FF),
+    surface = Color(0xFF111A2A), onSurface = Color(0xFFEAF2FF),
+    surfaceVariant = Color(0xFF1A2538), onSurfaceVariant = Color(0xFFA9B8CF),
+    surfaceDim = Color(0xFF050810), surfaceBright = Color(0xFF26344C),
+    surfaceContainerLowest = Color(0xFF050810), surfaceContainerLow = Color(0xFF0C1220),
+    surfaceContainer = Color(0xFF151F31), surfaceContainerHigh = Color(0xFF1A2538),
+    surfaceContainerHighest = Color(0xFF223048),
+    outline = Color(0xFF7386A3), outlineVariant = Color(0xFF24344D),
+    error = Color(0xFFFF6B7A), onError = Color(0xFF3A0008),
+    errorContainer = Color(0xFF4F1822), onErrorContainer = Color(0xFFFFDADD),
+    inverseSurface = Color(0xFFEAF2FF), inverseOnSurface = Color(0xFF111A2A),
+    inversePrimary = Color(0xFF00695A), scrim = Color.Black,
     surfaceTint = Color.Transparent
 )
 

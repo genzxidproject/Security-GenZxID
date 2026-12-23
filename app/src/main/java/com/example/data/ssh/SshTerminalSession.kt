@@ -399,7 +399,7 @@ class SshTerminalSession(
         _connectionState.value = TerminalConnectionState.Connecting
         onConnectionRequested()
         clearBuffer()
-        appendOutput("\u001b[94mHermes Home\u001b[0m  /  Android sh\n\n")
+        appendOutput("\u001b[94mSecurity GenZxID\u001b[0m  /  Android sh\n\n")
         readJob = coroutineScope.launch(Dispatchers.IO) {
             var failure: Throwable? = null
             try {

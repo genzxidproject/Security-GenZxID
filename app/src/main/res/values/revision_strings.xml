@@ -1,7 +1,7 @@
 <resources>
     <string name="ssh_notification_channel">Terminal sessions</string>
     <string name="ssh_active">Terminal active</string>
-    <string name="ssh_active_count">%1$d active or reconnecting sessions. Tap to open Hermes Home.</string>
+    <string name="ssh_active_count">%1$d active or reconnecting sessions. Tap to open Security GenZxID.</string>
     <string name="disconnect_all">Disconnect all</string>
     <string name="uploads_running">Uploading files</string>
     <string name="upload_results">Upload results</string>

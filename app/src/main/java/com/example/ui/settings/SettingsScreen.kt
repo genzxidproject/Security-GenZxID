@@ -537,7 +537,7 @@ fun SettingsScreen(
                 "updates" -> item("updates") { UpdatePanel(isTabActive) }
                 "about" -> {
                     item("security") {
-                        SettingsGroup("Hermes Home · ${BuildConfig.VERSION_NAME}") {
+                        SettingsGroup("Security GenZxID · ${BuildConfig.VERSION_NAME}") {
                             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 CompanionArt(Pal.Shield, Modifier.size(60.dp))
                                 Text(tr("Kredensial disimpan terenkripsi menggunakan Android Keystore.", "Credentials are encrypted using Android Keystore."),

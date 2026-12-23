@@ -28,14 +28,15 @@ def find_tabs(tree):
                 return int(bounds[1]) if len(bounds) == 4 else -1
             tabs[title] = max(matches, key=top)
     for node in tree.iter('node'):
-        if node.get('text', '').strip() in ('Home', 'Beranda'):
+        if node.get('text', '').strip() in ('Home', 'Beranda', 'Dashboard', 'Dasbor'):
             tabs['Home'] = node
     return tabs
 
 
 def find_unlock_button(nodes):
     labels = ('use pin', 'use screen lock', 'buka homeserver', 'buka hermes home', 'open hermes home',
-              'gunakan pin', 'gunakan kunci layar')
+              'gunakan pin', 'gunakan kunci layar',
+              'buka security genzxid', 'open security genzxid')
     return next((node for node in nodes if node.get('text', '').strip().lower() in labels), None)
 
 

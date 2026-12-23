@@ -174,8 +174,8 @@ internal fun TmuxHelp(config: ServerConfig, onDismiss: () -> Unit, onPlain: () -
                         Text("sudo apt install tmux", Modifier.fillMaxWidth().padding(12.dp), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
                     }
                 }
-                Text(tr("Untuk sistem lain, tanya admin server. Hermes Home tidak memasang apa pun.",
-                    "For other systems, ask the server admin. Hermes Home never installs anything."))
+                Text(tr("Untuk sistem lain, tanya admin server. Security GenZxID tidak memasang apa pun.",
+                    "For other systems, ask the server admin. Security GenZxID never installs anything."))
             }
         }, confirmButton = { TextButton(onClick = onPlain) { Text(tr("Buka SSH biasa", "Open plain SSH")) } },
         dismissButton = { TextButton(onClick = onRetry) { Text(tr("Cek lagi", "Check again")) } })

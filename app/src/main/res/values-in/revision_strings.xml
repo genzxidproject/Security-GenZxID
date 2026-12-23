@@ -1,7 +1,7 @@
 <resources>
     <string name="ssh_notification_channel">Sesi terminal</string>
     <string name="ssh_active">Terminal aktif</string>
-    <string name="ssh_active_count">%1$d sesi aktif atau menghubungkan ulang. Ketuk untuk membuka Hermes Home.</string>
+    <string name="ssh_active_count">%1$d sesi aktif atau menghubungkan ulang. Ketuk untuk membuka Security GenZxID.</string>
     <string name="disconnect_all">Putuskan semua</string>
     <string name="uploads_running">Mengunggah file</string>
     <string name="upload_results">Hasil upload</string>

@@ -110,8 +110,8 @@ internal fun SshPreferences() {
         if (keep) {
             SettingsDivider(false)
             PreferenceSwitch(tr("Tetap aktif setelah disapu", "Keep SSH after swipe"),
-                tr("Saat Hermes Home disapu dari aplikasi terbaru, sesi SSH tetap aktif. Putuskan lewat Terminal atau notifikasi.",
-                    "Keep terminal SSH active when you swipe Hermes Home away from Recents. Disconnect in Terminal or from the notification."),
+                tr("Saat Security GenZxID disapu dari aplikasi terbaru, sesi SSH tetap aktif. Putuskan lewat Terminal atau notifikasi.",
+                    "Keep terminal SSH active when you swipe Security GenZxID away from Recents. Disconnect in Terminal or from the notification."),
                 keepAfterSwipe, "ssh_keep_after_swipe") { policy.setKeepAfterSwipe(context, it) }
         }
         SettingsDivider(false)
@@ -222,8 +222,8 @@ private fun SshBatteryAccess() {
     SettingsRow(Icons.Default.BatteryFull, tr("Baterai aplikasi", "App battery"), "ssh_battery_access", value = state) {
         openSettings(context, if (limited) appDetails(context) else Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
     }
-    SshHint(tr("Jika SSH sering putus saat layar mati, periksa batasan baterai untuk Hermes Home. Mengurangi batasan bisa membuat baterai lebih cepat habis.",
-        "If SSH drops with the screen off, check battery restrictions for Hermes Home. Fewer restrictions can increase battery use."))
+    SshHint(tr("Jika SSH sering putus saat layar mati, periksa batasan baterai untuk Security GenZxID. Mengurangi batasan bisa membuat baterai lebih cepat habis.",
+        "If SSH drops with the screen off, check battery restrictions for Security GenZxID. Fewer restrictions can increase battery use."))
 }
 
 @Composable

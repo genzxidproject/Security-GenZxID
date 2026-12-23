@@ -50,6 +50,7 @@ import com.example.ui.theme.TerminalGreen
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.SuccessContainer
+import com.example.ui.theme.glassBorder
 
 @Composable
 fun CustomScreenHeader(
@@ -127,6 +128,8 @@ fun TailHarnessCard(
     shadowElevation: Dp = 0.dp,
     content: @Composable () -> Unit
 ) {
+    // Callers that pick their own border color keep it.
+    val edge = glassBorder().takeIf { borderColor == NavyCardBorder } ?: BorderStroke(1.dp, borderColor)
     if (onClick != null && onLongClick != null) {
         Surface(
             modifier = modifier
@@ -135,7 +138,7 @@ fun TailHarnessCard(
             shape = RoundedCornerShape(17.dp),
             shadowElevation = shadowElevation,
             color = backgroundColor,
-            border = BorderStroke(1.dp, borderColor)
+            border = edge
         ) {
             content()
         }
@@ -145,7 +148,7 @@ fun TailHarnessCard(
             shape = RoundedCornerShape(17.dp),
             shadowElevation = shadowElevation,
             color = backgroundColor,
-            border = BorderStroke(1.dp, borderColor),
+            border = edge,
             onClick = onClick
         ) {
             content()
@@ -156,7 +159,7 @@ fun TailHarnessCard(
             shape = RoundedCornerShape(17.dp),
             shadowElevation = shadowElevation,
             color = backgroundColor,
-            border = BorderStroke(1.dp, borderColor)
+            border = edge
         ) {
             content()
         }

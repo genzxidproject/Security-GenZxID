@@ -172,7 +172,7 @@ class AppearanceTest {
         }
         compose.mainClock.advanceTimeBy(600)
         assertEquals(0, requests)
-        compose.onNodeWithTag("unlock_vault_button").assertTextContains("Buka Hermes Home")
+        compose.onNodeWithTag("unlock_vault_button").assertTextContains("Buka Security GenZxID")
         capture("lock-light")
         compose.runOnIdle { store.update(store.state.value.copy(themeMode = "dark")) }
         capture("lock-dark")

@@ -74,8 +74,8 @@ fun LiquidGlassBottomNav(
     val palette = if (darkTheme) com.example.ui.theme.DarkColorScheme else com.example.ui.theme.LightColorScheme
     val accent = if (darkTheme) palette.primary else palette.onPrimaryContainer
     val idle = if (darkTheme) Color(0xFFA8B5CC) else Color(0xFF475569)
-    val tint = if (darkTheme) Color(0xFF192234) else Color(0xFFF9FBFF)
-    val edge = if (darkTheme) Color.White.copy(alpha = .09f) else Color(0xFFDBE5F4)
+    val tint = if (darkTheme) Color(0xFF0E1626) else Color(0xFFF9FBFF)
+    val edge = if (darkTheme) Color.White.copy(alpha = .14f) else Color(0xFFDBE5F4)
     val density = LocalDensity.current
     val barHeight = (64 + 12 * (density.fontScale - 1f).coerceIn(0f, 1f)).dp
 
@@ -237,7 +237,7 @@ private fun GlassTab(
         } else bounce.snapTo(1f)
     }
     val label = when (tab) {
-        AppTab.HOME -> tr("Beranda", "Home")
+        AppTab.HOME -> tr("Dasbor", "Dashboard")
         AppTab.FILES -> tr("Berkas", "Files")
         AppTab.SETTINGS -> tr("Setelan", "Settings")
         else -> tab.title
