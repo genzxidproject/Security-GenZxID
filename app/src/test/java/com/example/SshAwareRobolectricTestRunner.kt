@@ -9,7 +9,8 @@ class SshAwareRobolectricTestRunner(testClass: Class<*>) : RobolectricTestRunner
     override fun createClassLoaderConfig(method: FrameworkMethod): InstrumentationConfiguration =
         InstrumentationConfiguration.Builder(super.createClassLoaderConfig(method))
             .doNotAcquirePackage("org.apache.sshd.")
-            // The server's Ed25519 provider must come from the same loader as the server.
+            // MINA keeps the first Ed25519 provider it finds for the whole JVM. Every runner that can
+            // load MINA must exclude it too, or later servers silently refuse Ed25519 keys.
             .doNotAcquirePackage("net.i2p.crypto.")
             .build()
 }

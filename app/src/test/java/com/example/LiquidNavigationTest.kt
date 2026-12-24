@@ -144,5 +144,6 @@ class NavigationTestRunner(testClass: Class<*>) : RobolectricTestRunner(testClas
         InstrumentationConfiguration.Builder(super.createClassLoaderConfig(method))
             // Native font loading discovers MINA's filesystem provider through Java's SPI.
             .doNotAcquirePackage("org.apache.sshd.")
+            .doNotAcquirePackage("net.i2p.crypto.") // see SshAwareRobolectricTestRunner
             .build()
 }
