@@ -82,6 +82,8 @@ class Screen:
     def fill(self, value, *labels):
         smoke.tap(self.field(*labels))
         time.sleep(1)
+        # Fields start with example values: go to the end and delete them first.
+        smoke.adb('shell', 'input', 'keyevent', '123', *['67'] * 64)
         smoke.adb('shell', 'input', 'text', value)
         time.sleep(1)
         if 'mInputShown=true' in smoke.adb('shell', 'dumpsys', 'input_method').stdout:
@@ -160,6 +162,7 @@ def main():
             raise RuntimeError(f'Installing changed saved data:\n{before}\n{after}')
 
         start()
+        screen.tap_text('Dasbor', 'Dashboard', lowest=True)  # the app reopens the last tab
         screen.find('saved host on the Dashboard', lambda n: n.get('text') == f'{USER}@{HOST}:22')
         open_ssh_form(screen)
         for value, labels in ((HOST, ('Host atau alamat IP', 'Host or IP address')),
