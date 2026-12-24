@@ -76,7 +76,7 @@ internal fun QuietSettings(alerts: ServerAlerts) {
 }
 
 @Composable
-private fun Hours(label: String, choices: List<Int>, selected: Int, tag: String, onSelect: (Int) -> Unit) = Column {
+private fun Hours(label: String, choices: List<Int>, selected: Int, tag: String, onSelect: (Int) -> Unit) = Column(Modifier.testTag(tag)) {
     Text(label, style = MaterialTheme.typography.bodyMedium)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (hour in choices) FilterChip(hour == selected, { onSelect(hour) }, { Text("%02d.00".format(hour)) }, Modifier.testTag("${tag}_$hour"))
