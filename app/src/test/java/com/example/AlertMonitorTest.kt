@@ -21,13 +21,15 @@ import org.robolectric.annotation.Config
 class AlertMonitorTest {
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
 
-    private fun server(reply: String) = SshServer.setUpDefaultServer().apply {
+    private fun server(reply: String) = server { reply }
+
+    private fun server(reply: (String) -> String) = SshServer.setUpDefaultServer().apply {
         host = "127.0.0.1"
         port = 0
         keyPairProvider = SimpleGeneratorHostKeyProvider().apply { algorithm = "RSA"; keySize = 2048 }
         setPasswordAuthenticator { user, password, _ -> user == "test" && password == "test-password" }
         setShellFactory { EchoShell() }
-        setCommandFactory { _, _ -> EchoShell(reply) }
+        setCommandFactory { _, command -> EchoShell(reply(command)) }
         start()
     }
 
@@ -75,6 +77,56 @@ class AlertMonitorTest {
             scope.cancel()
             store.close()
             servers.forEach { it.stop(true) }
+        }
+    }
+
+    @Test fun aWatchedServiceAlertsOnceWhenItStopsAndOnceWhenItReturns() = runBlocking {
+        SshTrust.initialize(context)
+        var state = "ActiveState=active\nSubState=running\n"
+        val commands = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val server = server { command ->
+            commands += command
+            if ("systemctl show" in command) state else "disk 1000 250\n"
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val trust = scope.launch { SshTrust.pending.collect { it?.answer?.complete(true) } }
+        val manager = SshTerminalManager(scope)
+        val alerts = ServerAlerts(context).apply { enabled = true }
+        val watched = com.example.data.monitor.ServiceWatchStore(context)
+        val history = MetricHistoryStore(context)
+        val monitor = AlertMonitor(context, manager, alerts, history = history)
+        val config = ServerConfig("127.0.0.1", server.port, "test", "test-password")
+        fun service() = alerts.history().filter { it.kind == AlertKind.SERVICE }.map { it.raised }
+        try {
+            val tab = manager.createSession()
+            tab.connect(config)
+            withTimeout(15_000) { while (tab.connectionState.value !is TerminalConnectionState.Connected) delay(20) }
+            monitor.sample()
+            assertTrue("nothing starred, nothing asked", commands.none { "systemctl" in it })
+
+            assertTrue(watched.add(config.serverId, "web.service"))
+            monitor.sample()
+            assertEquals(emptyList<Boolean>(), service())
+            state = "ActiveState=failed\nSubState=failed\n"
+            repeat(4) { monitor.sample() }
+            assertEquals("one alert for one problem", listOf(true), service())
+            assertTrue(alerts.problems().single().name.endsWith("· web"))
+            state = "Failed to connect to bus"
+            repeat(3) { monitor.sample() }
+            assertEquals("unknown is neither down nor recovered", listOf(true), service())
+            state = "ActiveState=active\nSubState=running\n"
+            repeat(3) { monitor.sample() }
+            assertEquals(setOf(true, false), service().toSet())
+            assertEquals(2, service().size)
+            assertTrue(alerts.problems().isEmpty())
+        } finally {
+            watched.clear(config.serverId, alerts)
+            alerts.enabled = false
+            manager.destroy()
+            trust.cancel()
+            scope.cancel()
+            history.close()
+            server.stop(true)
         }
     }
 }

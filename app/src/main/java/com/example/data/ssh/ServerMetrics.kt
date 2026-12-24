@@ -118,6 +118,22 @@ internal suspend fun readServerMetrics(session: Session): ServerMetrics =
 internal suspend fun readBackupStatus(session: Session, path: String): String =
     readProbe(session, com.example.data.monitor.backupStatusCommand(path), 8 * 1024, requireSuccess = true)
 
+internal suspend fun readSecurityAudit(session: Session): List<com.example.data.monitor.AuditFinding> =
+    com.example.data.monitor.parseAudit(readProbe(session, com.example.data.monitor.AUDIT_COMMAND, 64 * 1024, timeoutMs = 45_000))
+
+internal suspend fun readServices(session: Session): List<com.example.data.monitor.ServiceUnit> =
+    com.example.data.monitor.parseServices(readProbe(session, com.example.data.monitor.SERVICES_COMMAND, 256 * 1024, requireSuccess = true))
+
+internal suspend fun readServiceStates(session: Session, names: List<String>): Map<String, Boolean?> =
+    com.example.data.monitor.parseServiceStates(names,
+        readProbe(session, com.example.data.monitor.serviceStatesCommand(names), 16 * 1024, requireSuccess = true))
+
+internal suspend fun readServiceDetail(session: Session, name: String): com.example.data.monitor.ServiceDetail =
+    com.example.data.monitor.parseServiceDetail(readProbe(session, com.example.data.monitor.serviceDetailCommand(name), 16 * 1024, requireSuccess = true))
+
+internal suspend fun readServiceLogs(session: Session, name: String): String =
+    readProbe(session, com.example.data.monitor.serviceLogsCommand(name), 96 * 1024).trimEnd('\n', '\r')
+
 internal suspend fun readContainers(session: Session): List<DockerContainer> = withContext(Dispatchers.IO) {
     parseContainers(readProbe(session, DOCKER_COMMAND, 128 * 1024))
 }

@@ -301,7 +301,11 @@ class EncryptedStorage(context: Context) {
         val (removed, currentProfiles) = loadProfiles().partition { it.id == profileId }
         // Problems of a server no profile points at any more could never recover.
         removed.map { it.config.serverId }.filter { server -> currentProfiles.none { it.config.serverId == server } }
-            .forEach { com.example.data.alerts.ServerAlerts(appContext).forget(it, *com.example.data.alerts.AlertKind.entries.toTypedArray()) }
+            .forEach {
+                val alerts = com.example.data.alerts.ServerAlerts(appContext)
+                alerts.forget(it, *com.example.data.alerts.AlertKind.entries.toTypedArray())
+                com.example.data.monitor.ServiceWatchStore(appContext).clear(it, alerts)
+            }
         saveProfileIds(currentProfiles.map { it.id })
         purgeOrphanedCredentials()
         if (getActiveProfileId() == profileId && currentProfiles.isNotEmpty()) {

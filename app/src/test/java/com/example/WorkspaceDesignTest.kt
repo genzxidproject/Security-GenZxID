@@ -643,6 +643,17 @@ class WorkspaceDesignTest {
         capture("alerts")
     }
 
+    @Test fun serverInspectionPagesAskForAConnectionFirst() {
+        settings(true, compact = false)
+        for (page in listOf("services", "audit")) {
+            openDetail(page)
+            compose.onNodeWithTag("inspect_not_connected").assertIsDisplayed()
+            compose.onNodeWithTag("audit_run").assertDoesNotExist()
+            capture("$page-empty")
+            compose.onNodeWithTag("settings_back").performClick()
+        }
+    }
+
     @Test fun monitoringStartsUnconfiguredAndRefusesAddressesWithSecrets() {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
         context.getSharedPreferences("service_monitor", 0).edit().clear().commit()

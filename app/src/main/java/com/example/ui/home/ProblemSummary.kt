@@ -20,6 +20,7 @@ import com.example.data.alerts.AlertKind
 import com.example.data.alerts.ServerAlerts
 import com.example.data.alerts.describe
 import com.example.data.fleet.serverId
+import com.example.data.monitor.ServiceWatchStore
 import com.example.data.ssh.SshTerminalManager
 import com.example.data.ssh.TerminalConnectionState
 import com.example.ui.i18n.tr
@@ -29,7 +30,7 @@ import java.util.Date
 import kotlinx.coroutines.delay
 
 private const val SHORT_LIST = 3
-private val readOverSsh = setOf(AlertKind.CPU, AlertKind.MEMORY, AlertKind.DISK, AlertKind.BACKUP)
+private val readOverSsh = setOf(AlertKind.CPU, AlertKind.MEMORY, AlertKind.DISK, AlertKind.BACKUP, AlertKind.SERVICE)
 
 /** Unrecovered alerts of every server, as last recorded by Server alerts. It checks nothing itself. */
 @Composable
@@ -49,15 +50,20 @@ internal fun ProblemSummary(manager: SshTerminalManager, active: Boolean, onAler
     val connected = tabs.mapNotNull { tab ->
         key(tab.id) {
             val state by tab.connectionState.collectAsState()
-            tab.lastConfig?.takeIf { !tab.isLocal && state is TerminalConnectionState.Connected }?.let { ServerAlerts.id(it.serverId) }
+            tab.lastConfig?.takeIf { !tab.isLocal && state is TerminalConnectionState.Connected }?.serverId
         }
     }.toSet()
-    ProblemCard(enabled, problems, connected, onAlerts) { alerts.hide(it); problems = alerts.problems() }
+    val watched = remember(context) { ServiceWatchStore(context) }
+    val known = remember(connected, problems) {
+        connected.map { ServerAlerts.id(it) }.toSet() +
+            connected.flatMap { server -> watched.units(server).map { ServerAlerts.id(ServiceWatchStore.target(server, it)) } }
+    }
+    ProblemCard(enabled, problems, known, connected.size, onAlerts) { alerts.hide(it); problems = alerts.problems() }
 }
 
-/** [connected] holds the hashed ids of the servers whose metrics are being read now. */
+/** [connected] holds the hashed ids of the servers, and their watched services, being read now from [servers] servers. */
 @Composable
-internal fun ProblemCard(enabled: Boolean, problems: List<AlertEvent>, connected: Set<String>, onAlerts: () -> Unit,
+internal fun ProblemCard(enabled: Boolean, problems: List<AlertEvent>, connected: Set<String>, servers: Int, onAlerts: () -> Unit,
                          onHide: (AlertEvent) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val english = tr("id", "en") == "en"
@@ -105,10 +111,10 @@ internal fun ProblemCard(enabled: Boolean, problems: List<AlertEvent>, connected
             }
             Text(when {
                 !enabled -> tr("Masalah server tidak dipantau.", "Server problems are not being watched.")
-                connected.isEmpty() -> tr("Tidak ada server tersambung, jadi CPU, RAM, dan disk tidak dibaca.",
+                servers == 0 -> tr("Tidak ada server tersambung, jadi CPU, RAM, dan disk tidak dibaca.",
                     "No server is connected, so CPU, RAM and disk are not read.")
-                else -> tr("CPU, RAM, dan disk dibaca dari ${connected.size} server tersambung.",
-                    "CPU, RAM and disk are read from ${connected.size} connected server${if (connected.size == 1) "" else "s"}.")
+                else -> tr("CPU, RAM, dan disk dibaca dari $servers server tersambung.",
+                    "CPU, RAM and disk are read from $servers connected server${if (servers == 1) "" else "s"}.")
             }, color = colors.onSurfaceVariant, fontSize = 11.sp, lineHeight = 15.sp)
         }
     }

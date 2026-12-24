@@ -13,6 +13,7 @@ import com.example.data.metrics.MetricHistoryStore
 import com.example.data.metrics.MetricRecording
 import com.example.data.metrics.MetricSample
 import com.example.data.monitor.ServiceChecker
+import com.example.data.monitor.ServiceWatchStore
 import com.example.data.model.ServerConfig
 import com.example.data.security.EncryptedStorage
 import com.example.data.ssh.SshNotifications
@@ -67,6 +68,7 @@ internal class AlertMonitor(
 ) {
     private val app = context.applicationContext
     private val watch = ConnectionWatch(alerts)
+    private val watched = ServiceWatchStore(context)
 
     fun start(scope: CoroutineScope) {
         scope.launch {
@@ -110,7 +112,33 @@ internal class AlertMonitor(
         manager.sessions.value
             .filter { !it.isLocal && it.connectionState.value is TerminalConnectionState.Connected }
             .distinctBy { it.lastConfig?.serverId }
-            .forEach { tab -> tab.lastConfig?.let { config -> launch { sample(tab, config) } } }
+            .forEach { tab ->
+                tab.lastConfig?.let { config ->
+                    launch { sample(tab, config) }
+                    launch { services(tab, config) }
+                }
+            }
+    }
+
+    /** Only the services the user starred; without any, no command is sent. */
+    private suspend fun services(tab: SshTerminalSession, config: ServerConfig) {
+        val server = config.serverId
+        val names = watched.units(server)
+        if (!alerts.enabled || names.isEmpty()) return
+        val states = try {
+            tab.serviceStates(names)
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            return // Unknown is not down.
+        }
+        if (tab.lastConfig?.serverId != server) return
+        val still = watched.units(server)
+        for ((unit, down) in states) if (down != null && unit in still) {
+            alerts.check(ServiceWatchStore.target(server, unit), AlertKind.SERVICE, down, null, ServerAlerts.REPEATS) {
+                "${nameOf(config)} · ${unit.removeSuffix(".service")}"
+            }?.let { postAlert(app, it) }
+        }
     }
 
     private suspend fun sample(tab: SshTerminalSession, config: ServerConfig) {
@@ -175,6 +203,8 @@ internal fun describe(event: AlertEvent, english: Boolean): String = when (event
         else { if (english) "Backup succeeded again" else "Backup berhasil lagi" }
     AlertKind.REACHABLE -> if (event.raised) { if (english) "SSH port does not answer" else "Port SSH tidak menjawab" }
         else { if (english) "SSH port answers again" else "Port SSH menjawab lagi" }
+    AlertKind.SERVICE -> if (event.raised) { if (english) "Service is not running" else "Layanan tidak berjalan" }
+        else { if (english) "Service is running again" else "Layanan berjalan lagi" }
     AlertKind.CPU, AlertKind.MEMORY, AlertKind.DISK -> {
         val metric = when (event.kind) { AlertKind.CPU -> "CPU"; AlertKind.MEMORY -> "RAM"; else -> "Disk /" }
         if (event.raised) { if (english) "$metric high: ${event.percent}%" else "$metric tinggi: ${event.percent}%" }

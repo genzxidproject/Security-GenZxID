@@ -100,6 +100,33 @@ class HomeScreenTest {
         compose.runOnIdle { assertEquals("web", chosen) }
     }
 
+    @Test fun auditReportAndServiceListShowWhatWasRead() {
+        val findings = com.example.data.monitor.parseAudit("sshd permitrootlogin yes\nupdates 0 0\nlists 1\nroot root\naudit done")
+        val units = com.example.data.monitor.parseServices("web.service loaded failed failed Web app\nssh.service loaded active running SSH\nold.service loaded inactive dead Old job")
+        val services = androidx.compose.runtime.mutableStateOf(false)
+        val watched = androidx.compose.runtime.mutableStateOf(listOf("gone.service"))
+        compose.setContent {
+            MyApplicationTheme(darkTheme = true) {
+                androidx.compose.foundation.layout.Column {
+                    if (services.value) com.example.ui.settings.ServiceList(units, watched.value, {}) { watched.value += it }
+                    else com.example.ui.settings.AuditReport(com.example.data.monitor.AuditResults.Result(1_800_000_000_000L, findings))
+                }
+            }
+        }
+        compose.onNodeWithText("1 perlu perhatian", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Login root lewat SSH").assertIsDisplayed()
+        capture("audit-report")
+        compose.runOnIdle { services.value = true }
+        compose.onNodeWithText("1 aktif · 1 gagal · 1 dipantau").assertIsDisplayed()
+        compose.onNodeWithText("gone").assertExists()
+        compose.onNodeWithText("old").assertDoesNotExist()
+        capture("service-list")
+        compose.onNodeWithTag("service_watch_web").performClick()
+        compose.runOnIdle { assertEquals(listOf("gone.service", "web.service"), watched.value) }
+        compose.onNodeWithTag("services_all").performClick()
+        compose.onNodeWithText("old").assertExists()
+    }
+
     @Test fun problemSummaryShowsWhatIsKnownAndCanHideOne() {
         fun problem(kind: com.example.data.alerts.AlertKind, server: String, percent: Int? = null) =
             com.example.data.alerts.AlertEvent(1_800_000_000_000L, server, server, kind, true, percent)
@@ -111,7 +138,7 @@ class HomeScreenTest {
         var opened = 0
         compose.setContent {
             MyApplicationTheme(darkTheme = true) {
-                com.example.ui.home.ProblemCard(enabled.value, shown.value, setOf("web"), { opened++ }) { shown.value -= it }
+                com.example.ui.home.ProblemCard(enabled.value, shown.value, setOf("web"), 1, { opened++ }) { shown.value -= it }
             }
         }
         compose.onNodeWithText("4 masalah aktif").assertIsDisplayed()

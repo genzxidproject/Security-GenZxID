@@ -55,7 +55,7 @@ internal fun AlertsPanel(active: Boolean) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(tr("Peringatan server", "Server alerts"), fontWeight = FontWeight.SemiBold)
-                        Text(tr("Koneksi, CPU/RAM/disk, serta URL, sertifikat, dan backup.", "Connections, CPU/RAM/disk, and URLs, certificates and backups."),
+                        Text(tr("Koneksi, CPU/RAM/disk, layanan, serta URL, sertifikat, dan backup.", "Connections, CPU/RAM/disk, services, and URLs, certificates and backups."),
                             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                     Switch(enabled, {

@@ -77,6 +77,18 @@ class SshTerminalSession(
         return text
     }
 
+    private suspend fun <T> probe(read: suspend (com.jcraft.jsch.Session) -> T): T {
+        val current = checkNotNull(session)
+        return read(current).also { check(current === session && current.isConnected) }
+    }
+
+    // All read-only.
+    internal suspend fun securityAudit() = probe { readSecurityAudit(it) }
+    internal suspend fun services() = probe { readServices(it) }
+    internal suspend fun serviceStates(names: List<String>) = probe { readServiceStates(it, names) }
+    internal suspend fun serviceDetail(name: String) = probe { readServiceDetail(it, name) }
+    internal suspend fun serviceLogs(name: String) = probe { readServiceLogs(it, name) }
+
     private val recentIds = MutableStateFlow(emptyList<String>())
     internal val recentSnippetIds = recentIds.asStateFlow()
     internal fun rememberSnippet(id: String) {

@@ -16,7 +16,8 @@ Already installed? Open **Settings → App updates → Check for updates**. Upda
 - **Terminal.** Up to five SSH or on-device sessions, tmux, saved commands and search.
 - **Files.** Browse, upload and download over SFTP.
 - **Hermes.** Chat with the AI provider you choose, or an agent on your own server. Commands need your confirmation.
-- **Alerts and monitoring.** Lost connections, CPU/RAM/disk limits, URLs, certificates and backup status. An optional [server agent](docs/server-agent.md) covers the time the app is closed.
+- **Security audit and services.** A read-only check of SSH, firewall, ports and updates, and the status and logs of [systemd services](docs/server-inspection.md).
+- **Alerts and monitoring.** Lost connections, CPU/RAM/disk limits, stopped services, URLs, certificates and backup status. An optional [server agent](docs/server-agent.md) covers the time the app is closed.
 
 ## Security
 

@@ -1,25 +1,25 @@
-<!-- hermes-version-code: 20 -->
+<!-- hermes-version-code: 21 -->
 
 ### Fitur baru
-- Logo baru Security GenZxID sebagai ikon aplikasi, termasuk ikon bertema Android 13.
-- Splash screen dengan logo baru saat aplikasi dibuka.
+- Audit keamanan yang hanya membaca: login SSH, firewall, port terbuka, pembaruan paket, dan akun berhak root.
+- Daftar layanan systemd beserta status dan 100 baris log terakhir.
+- Beri bintang pada layanan penting untuk mendapat satu peringatan saat berhenti dan satu saat pulih.
 
 ### Perbaikan
-- Berkas logo lama yang tidak dipakai dihapus dari aplikasi.
-- Ikon di Android 7 kini memakai logo yang sama dengan versi Android lain.
+- Hal yang tidak bisa dibaca ditampilkan sebagai tidak diketahui, bukan dianggap aman.
 
 ### Perubahan UI
-- Logo baru menggantikan ilustrasi penjaga di layar kunci.
-- Logo baru di Dasbor dan Pengaturan. Pilihan maskot profil tetap tersedia.
+- Halaman Layanan systemd dan Audit keamanan di Pengaturan.
+- Layanan yang berhenti ikut tampil di ringkasan masalah Dasbor.
 
 ### New features
-- The new Security GenZxID logo as the app icon, including the Android 13 themed icon.
-- A splash screen with the new logo when the app opens.
+- A read-only security audit: SSH login, firewall, open ports, package updates and accounts with root rights.
+- A list of systemd services with their state and last 100 log lines.
+- Star important services to get one alert when they stop and one when they recover.
 
 ### Fixes
-- Unused files of the old logo were removed from the app.
-- The icon on Android 7 now uses the same logo as other Android versions.
+- What cannot be read is shown as unknown instead of being treated as safe.
 
 ### UI changes
-- The new logo replaces the guard illustration on the lock screen.
-- The new logo on the Dashboard and in Settings. Profile mascots remain available.
+- Systemd services and Security audit pages in Settings.
+- Stopped services also appear in the Dashboard problem summary.

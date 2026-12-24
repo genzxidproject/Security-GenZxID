@@ -16,7 +16,8 @@ Sudah terpasang? Buka **Pengaturan → Pembaruan aplikasi → Cek pembaruan**. P
 - **Terminal.** Sampai lima sesi SSH atau terminal HP, tmux, perintah tersimpan, dan pencarian.
 - **Berkas.** Jelajah, unggah, dan unduh lewat SFTP.
 - **Hermes.** Chat dengan provider AI pilihan Anda atau agen di server sendiri. Perintah selalu menunggu konfirmasi.
-- **Peringatan dan monitoring.** Koneksi terputus, ambang CPU/RAM/disk, URL, sertifikat, dan status backup. [Agen server](docs/server-agent.md) opsional memantau saat aplikasi ditutup.
+- **Audit keamanan dan layanan.** Pemeriksaan SSH, firewall, port, dan pembaruan yang hanya membaca, serta status dan log [layanan systemd](docs/server-inspection.md).
+- **Peringatan dan monitoring.** Koneksi terputus, ambang CPU/RAM/disk, layanan berhenti, URL, sertifikat, dan status backup. [Agen server](docs/server-agent.md) opsional memantau saat aplikasi ditutup.
 
 ## Keamanan
 
