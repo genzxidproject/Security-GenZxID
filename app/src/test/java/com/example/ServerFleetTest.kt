@@ -45,7 +45,7 @@ class ServerFleetTest {
     @Test fun searchAndGroupsPutFavoritesFirst() {
         val all = listOf(server("a", "Web", group = ServerGroup.PRODUCTION), server("b", "Database", favorite = true),
             server("c", "Uji", group = ServerGroup.STAGING))
-        fun ids(query: String, filter: FleetFilter) = filterFleet(all, query, filter).map { it.profile.id }
+        fun ids(query: String, filter: FleetFilter) = filterFleet(all, query, filter).map { it."fleet_test" }
         assertEquals(listOf("b", "a", "c"), ids("", FleetFilter.ALL))
         assertEquals(listOf("b"), ids("", FleetFilter.FAVORITE))
         assertEquals(listOf("a"), ids("", FleetFilter.PRODUCTION))
@@ -57,16 +57,18 @@ class ServerFleetTest {
 
     @Test fun labelsPersistAndLeaveWithTheirProfile() {
         val context = RuntimeEnvironment.getApplication()
+        // The JVM has no AndroidKeyStore, so these saved profiles carry names only and nothing to decrypt.
+        context.getSharedPreferences("homeserver_encrypted_vault", 0).edit().clear()
+            .putString("saved_profile_ids", "fleet_test,other").putString("profile_fleet_test_name", "Web")
+            .putString("profile_other_name", "Lain").commit()
         val vault = EncryptedStorage(context)
-        val profile = ConnectionProfile("fleet_test", "Web", config("web.example.org"))
-        vault.saveProfile(profile)
-        vault.saveProfileIds(vault.loadProfiles().map { it.id } + profile.id)
-        ServerLabels(context).apply { setFavorite(profile.id, true); setGroup(profile.id, ServerGroup.STAGING) }
-        assertTrue(ServerLabels(context).favorite(profile.id))
-        assertEquals(ServerGroup.STAGING, ServerLabels(context).group(profile.id))
-        vault.deleteProfile(profile.id)
-        assertFalse(ServerLabels(context).favorite(profile.id))
-        assertEquals(ServerGroup.NONE, ServerLabels(context).group(profile.id))
+        ServerLabels(context).apply { setFavorite("fleet_test", true); setGroup("fleet_test", ServerGroup.STAGING) }
+        assertTrue(ServerLabels(context).favorite("fleet_test"))
+        assertEquals(ServerGroup.STAGING, ServerLabels(context).group("fleet_test"))
+        vault.deleteProfile("fleet_test")
+        assertFalse(ServerLabels(context).favorite("fleet_test"))
+        assertEquals(ServerGroup.NONE, ServerLabels(context).group("fleet_test"))
+        assertEquals(listOf("other"), vault.loadProfiles().map { it.id })
     }
 
     @Test fun choosingAnotherServerNeverTouchesARunningSession() {
