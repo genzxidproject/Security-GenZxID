@@ -26,7 +26,6 @@ import com.example.data.monitor.*
 import com.example.data.security.EncryptedStorage
 import com.example.data.ssh.SshSessionHost
 import com.example.data.ssh.SshTerminalSession
-import com.example.data.ssh.TerminalConnectionState
 import com.example.ui.i18n.tr
 import java.text.DateFormat
 import java.util.Date
@@ -40,13 +39,7 @@ private fun ConnectedServer(content: @Composable (server: String, session: SshTe
     val context = LocalContext.current
     val manager = remember(context) { SshSessionHost.manager(context) }
     val names = remember(context) { EncryptedStorage(context).loadProfiles().associate { it.config.serverId to it.name } }
-    val tabs by manager.sessions.collectAsState()
-    val connected = tabs.mapNotNull { tab ->
-        key(tab.id) {
-            val state by tab.connectionState.collectAsState()
-            tab.lastConfig?.serverId?.takeIf { !tab.isLocal && state is TerminalConnectionState.Connected }?.let { it to tab }
-        }
-    }.distinctBy { it.first }
+    val connected = com.example.ui.home.connectedServers(manager)
     var chosen by remember { mutableStateOf<String?>(null) }
     val current = connected.firstOrNull { it.first == chosen } ?: connected.firstOrNull()
     if (current == null) {

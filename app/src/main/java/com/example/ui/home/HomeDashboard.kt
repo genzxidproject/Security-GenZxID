@@ -50,7 +50,7 @@ internal fun HomeLayout(host: String, onSettings: () -> Unit, onRefresh: (() -> 
                        content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().testTag("home_screen").obsidianBackdrop().padding(horizontal = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.widthIn(max = 600.dp).fillMaxWidth().heightIn(min = 68.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(vertical = 10.dp).heightIn(min = 68.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onSettings, Modifier.testTag("home_profiles")) {
                 RoundIcon(Icons.Outlined.Dns, tr("Profil server", "Server profiles"))
             }

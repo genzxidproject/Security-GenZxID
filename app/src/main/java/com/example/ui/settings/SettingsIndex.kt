@@ -101,13 +101,16 @@ internal fun SettingsRow(icon: ImageVector?, title: String, tag: String, summary
                 "edit_profile_provider" -> R.drawable.pal_headset
                 else -> null
             }
-            if (tag == "settings_terminal") CompanionArt(Pal.Terminal, Modifier.size(28.dp), greet = false)
-            else if (art != null) MiniArt(art) else if (icon != null) Icon(icon, null, tint = when {
-                danger -> colors.error
-                tag in listOf("edit_profile_ssh", "app_license") -> Mint
-                tag in listOf("edit_profile_provider", "app_notices") -> Lilac
-                else -> colors.primary
-            }, modifier = Modifier.size(24.dp))
+            // Mascots and line icons differ in size; one slot keeps every title on the same line.
+            if (tag == "settings_terminal" || art != null || icon != null) Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+                if (tag == "settings_terminal") CompanionArt(Pal.Terminal, Modifier.size(28.dp), greet = false)
+                else if (art != null) MiniArt(art) else if (icon != null) Icon(icon, null, tint = when {
+                    danger -> colors.error
+                    tag in listOf("edit_profile_ssh", "app_license") -> Mint
+                    tag in listOf("edit_profile_provider", "app_notices") -> Lilac
+                    else -> colors.primary
+                }, modifier = Modifier.size(24.dp))
+            }
             Column(Modifier.weight(1f)) {
                 Text(title, color = if (danger) colors.error else colors.onSurface, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium)
                 if (summary.isNotBlank()) Text(summary, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
@@ -132,7 +135,7 @@ internal fun SettingsGroup(title: String = "", content: @Composable ColumnScope.
 
 @Composable
 internal fun SettingsDivider(hasIcon: Boolean = true) = HorizontalDivider(
-    Modifier.padding(start = if (hasIcon) 49.dp else 16.dp, end = 16.dp),
+    Modifier.padding(start = if (hasIcon) 56.dp else 16.dp, end = 16.dp),
     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .75f))
 
 @OptIn(ExperimentalMaterial3Api::class)

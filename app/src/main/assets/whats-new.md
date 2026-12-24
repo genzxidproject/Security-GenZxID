@@ -1,25 +1,27 @@
-<!-- hermes-version-code: 22 -->
+<!-- hermes-version-code: 23 -->
 
 ### Fitur baru
-- Edit file teks sampai 128 KB langsung di server. File yang berubah sejak dibuka tidak ditimpa.
-- Ubah izin baca, tulis, dan jalankan (chmod) untuk satu file atau folder.
-- Jam tenang dengan satu rangkuman setelahnya, dan bisukan server selama 1, 8, atau 24 jam.
+- Tidak ada fitur baru; rilis ini berisi perbaikan.
 
 ### Perbaikan
-- Membuat file dan mengganti nama tidak lagi bisa menimpa file lain yang bernama sama.
+- Ringkasan di Dasbor tidak lagi menulis tidak ada server tersambung saat SSH aktif.
+- Audit keamanan langsung menampilkan server yang tersambung setelah halaman dibuka.
+- Layanan systemd langsung menampilkan server yang tersambung setelah halaman dibuka.
 
 ### Perubahan UI
-- Menu file mendapat Edit teks dan Ubah izin.
-- Halaman Peringatan server mendapat bagian Jeda notifikasi.
+- Header Dasbor diberi jarak agar logo dan alamat server tidak berdempetan.
+- Teks menu Pengaturan kini sejajar.
+- Tulisan jaringan privat di layar kunci dihapus karena tidak selalu benar.
 
 ### New features
-- Edit text files up to 128 KB directly on the server. A file that changed since it was opened is not overwritten.
-- Change read, write and run permissions (chmod) of one file or folder.
-- Quiet hours with one summary afterwards, and mute a server for 1, 8 or 24 hours.
+- No new features; this release contains fixes.
 
 ### Fixes
-- Creating a file or renaming can no longer replace another file with the same name.
+- The Dashboard summary no longer says no server is connected while SSH is active.
+- The security audit shows a server that connects after the page was opened.
+- Systemd services shows a server that connects after the page was opened.
 
 ### UI changes
-- The file menu gained Edit text and Change permissions.
-- The Server alerts page gained a Pause notifications section.
+- The Dashboard header has more room, so the logo and server address are not crowded.
+- Titles in Settings are aligned.
+- The private network line on the lock screen was removed because it was not always true.

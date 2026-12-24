@@ -19,10 +19,8 @@ import com.example.data.alerts.AlertEvent
 import com.example.data.alerts.AlertKind
 import com.example.data.alerts.ServerAlerts
 import com.example.data.alerts.describe
-import com.example.data.fleet.serverId
 import com.example.data.monitor.ServiceWatchStore
 import com.example.data.ssh.SshTerminalManager
-import com.example.data.ssh.TerminalConnectionState
 import com.example.ui.i18n.tr
 import com.example.ui.theme.glassBorder
 import java.text.DateFormat
@@ -46,13 +44,7 @@ internal fun ProblemSummary(manager: SshTerminalManager, active: Boolean, onAler
             delay(5_000)
         }
     }
-    val tabs by manager.sessions.collectAsState()
-    val connected = tabs.mapNotNull { tab ->
-        key(tab.id) {
-            val state by tab.connectionState.collectAsState()
-            tab.lastConfig?.takeIf { !tab.isLocal && state is TerminalConnectionState.Connected }?.serverId
-        }
-    }.toSet()
+    val connected = connectedServers(manager).map { it.first }.toSet()
     val watched = remember(context) { ServiceWatchStore(context) }
     val known = remember(connected, problems) {
         connected.map { ServerAlerts.id(it) }.toSet() +

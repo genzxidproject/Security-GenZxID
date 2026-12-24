@@ -315,9 +315,6 @@ fun VaultLockScreen(onUnlockRequested: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 Text(tr("Buka Security GenZxID", "Open Security GenZxID"), fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
             }
-            Spacer(Modifier.height(14.dp))
-            Text(tr("Akses lewat jaringan privat", "Access over a private network"), color = TextSecondary,
-                fontSize = 12.sp, textAlign = TextAlign.Center)
         }
     }
 }
