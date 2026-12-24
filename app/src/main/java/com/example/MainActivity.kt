@@ -169,6 +169,7 @@ class MainActivity : androidx.appcompat.app.AppCompatActivity() {
             "dark" -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
             else -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
         }
+        setTheme(R.style.Theme_MyApplication) // The manifest theme is only the splash screen.
         super.onCreate(savedInstanceState)
         reviewUpdate = savedInstanceState == null && intent.action == com.example.data.update.UpdateStatus.ACTION
         openChat = savedInstanceState?.getBoolean("pending_chat") ?: (intent.action == com.example.data.hermes.ChatReplyService.OPEN)
@@ -285,12 +286,8 @@ fun VaultLockScreen(onUnlockRequested: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.weight(1.3f))
-            var greeting by remember { mutableStateOf(0) }
-            CompanionArt(Pal.Guard, Modifier.widthIn(max = 320.dp).fillMaxWidth().aspectRatio(320f / 264f)
-                .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                    indication = null, onClickLabel = tr("Sapa Hermes", "Greet Hermes")) { greeting++ }, greeting)
-            Spacer(Modifier.height(12.dp))
-            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.gz_shield), null, Modifier.size(56.dp))
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.brand_logo), null,
+                Modifier.widthIn(max = 280.dp).fillMaxWidth().aspectRatio(1070f / 1019f).testTag("brand_logo"))
             Spacer(Modifier.height(10.dp))
             Text(buildAnnotatedString {
                 append("Security ")

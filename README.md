@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/security-genzxid-logo.webp" width="320" alt="Security GenZxID"></p>
+
 # Security GenZxID
 
 [Bahasa Indonesia](README.id.md)

@@ -2,7 +2,7 @@
 
 `Verify Android app` runs unit tests, lint and a debug build on every push. On `main` and
 `feature/obsidian-glass` and
-`feature/metric-history`, `feature/server-fleet`, `feature/server-alerts`, `feature/service-monitoring`, `feature/ssh-keys-hardening` and `feature/metrics-overview` it then calls `Publish signed release`, which publishes only when
+`feature/metric-history`, `feature/server-fleet`, `feature/server-alerts`, `feature/service-monitoring`, `feature/ssh-keys-hardening`, `feature/metrics-overview` and `feature/brand-logo` it then calls `Publish signed release`, which publishes only when
 `versionCode` is higher than every published release.
 
 ## One-time setup: the signing key

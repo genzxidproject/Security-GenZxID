@@ -1,27 +1,21 @@
-<!-- hermes-version-code: 19 -->
+<!-- hermes-version-code: 20 -->
 
 ### Fitur baru
-- Histori CPU, RAM, dan disk direkam untuk semua server yang tersambung selama aplikasi berjalan.
-- Peringatan disk dengan ambang yang bisa diatur atau dimatikan.
-- Ringkasan masalah aktif dari semua server di Dasbor.
+- Logo baru Security GenZxID sebagai ikon aplikasi, termasuk ikon bertema Android 13.
+- Splash screen dengan logo baru saat aplikasi dibuka.
 
 ### Perbaikan
-- Menghapus profil kini juga menghapus masalah aktif servernya.
-- Pembacaan metrik beberapa server berjalan bersamaan, jadi server yang lambat tidak menahan yang lain.
+- Berkas logo lama yang tidak dipakai dihapus dari aplikasi.
 
 ### Perubahan UI
-- Kartu ringkasan masalah di bawah nama server; masalah bisa disembunyikan satu per satu.
-- Sakelar "Rekam semua server yang tersambung" di grafik histori; grafik 1 jam kini dirata-rata per menit.
+- Logo baru di layar kunci, Dasbor, dan Pengaturan. Pilihan maskot profil tetap tersedia.
 
 ### New features
-- CPU, RAM and disk history is recorded for every connected server while the app is running.
-- Disk alerts with a limit you can adjust or turn off.
-- A Dashboard summary of active problems on all servers.
+- The new Security GenZxID logo as the app icon, including the Android 13 themed icon.
+- A splash screen with the new logo when the app opens.
 
 ### Fixes
-- Deleting a profile now also removes its server's active problems.
-- Metrics of several servers are read side by side, so a slow server no longer delays the others.
+- Unused files of the old logo were removed from the app.
 
 ### UI changes
-- A problem summary card under the server name; problems can be hidden one by one.
-- A "Record every connected server" switch in the history chart; the 1-hour chart now averages per minute.
+- The new logo on the lock screen, Dashboard and Settings. Profile mascots remain available.

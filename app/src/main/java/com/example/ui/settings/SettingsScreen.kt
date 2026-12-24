@@ -543,7 +543,7 @@ fun SettingsScreen(
                     item("security") {
                         SettingsGroup("Security GenZxID · ${BuildConfig.VERSION_NAME}") {
                             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                CompanionArt(Pal.Shield, Modifier.size(60.dp))
+                                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.example.R.drawable.brand_logo_small), null, Modifier.size(60.dp))
                                 Text(tr("Kredensial disimpan terenkripsi menggunakan Android Keystore.", "Credentials are encrypted using Android Keystore."),
                                     color = TextPrimary, style = MaterialTheme.typography.bodyMedium)
                             }

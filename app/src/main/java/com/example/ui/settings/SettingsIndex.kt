@@ -2,7 +2,6 @@ package com.example.ui.settings
 
 import com.example.ui.components.*
 import androidx.compose.foundation.Image
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.graphicsLayer
 import com.example.R
@@ -194,9 +193,9 @@ internal fun LazyListScope.settingsIndex(state: SettingsUiState, prefs: AppPrefe
         SettingsGroup {
             Row(Modifier.fillMaxWidth().springPress().clickable { open("connection") }.testTag("settings_connection").padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(46.dp).background(PrimaryBlue, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
                     val greeting = rememberGreeting(Pal.Server, Unit, true)
-                    Image(painterResource(R.drawable.homeserver_mark), null, Modifier.fillMaxSize().scale(1.43f).graphicsLayer {
+                    Image(painterResource(R.drawable.brand_logo_small), null, Modifier.fillMaxSize().graphicsLayer {
                         rotationZ = -8f * greeting.value
                         translationY = -size.height * .04f * greeting.value
                     })

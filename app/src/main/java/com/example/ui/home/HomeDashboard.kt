@@ -1,5 +1,8 @@
 package com.example.ui.home
 
+import com.example.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import com.example.data.metrics.MetricSample
 import com.example.ui.components.*
 import androidx.compose.ui.graphics.Color
@@ -53,7 +56,7 @@ internal fun HomeLayout(host: String, onSettings: () -> Unit, onRefresh: (() -> 
             }
             Column(Modifier.weight(1f).padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Icon(Icons.Outlined.Shield, null, Modifier.size(13.dp), tint = colors.primary)
+                    Image(painterResource(R.drawable.brand_logo_small), null, Modifier.size(24.dp))
                     Text("Security GenZxID", color = colors.primary, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Text(tr("Dasbor", "Dashboard"), color = colors.onBackground, fontSize = 20.sp, lineHeight = 25.sp,
