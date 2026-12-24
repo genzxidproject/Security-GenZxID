@@ -181,8 +181,8 @@ internal fun ServerFleetList(
                 FleetRow(server, onSelect, onFavorite, onGroup)
             }
             item {
-                Text(tr("Status hanya dari sesi Terminal yang dibuka aplikasi. Server lain tidak diperiksa sampai Anda menghubungkannya.",
-                    "Status comes only from Terminal sessions the app has open. Other servers are not checked until you connect them."),
+                Text(tr("Status hanya dari sesi Terminal yang dibuka aplikasi. Peringatan server juga dapat mengecek port profil aktif tiap jam; hasilnya ada di riwayat peringatan.",
+                    "Status comes only from Terminal sessions the app has open. Server alerts can also check the active profile's port hourly; see the alert history."),
                     color = colors.onSurfaceVariant, fontSize = 11.sp, lineHeight = 15.sp)
             }
         }

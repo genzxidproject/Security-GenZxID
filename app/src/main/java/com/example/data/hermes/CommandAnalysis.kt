@@ -11,7 +11,7 @@ private val sensitiveLine = Regex("(?i)authorization|bearer\\s|passw(or)?d|passw
 internal fun analysisExcerpt(result: ChatMessage, config: ServerConfig): String {
     require(result.isServerOutput && result.agentId == null && result.role == "assistant")
     val sample = result.content.take(LIMIT).dropLastWhile { it.isHighSurrogate() }
-    val credentials = listOf(config.sshPassword, config.hermesApiKey).filter { it.isNotBlank() }
+    val credentials = listOf(config.sshPassword, config.sshKeyPassphrase, config.hermesApiKey).filter { it.isNotBlank() }
     val filtered = if (sample.contains("PRIVATE KEY", ignoreCase = true)) "[private key omitted]" else
         sample.lineSequence().joinToString("\n") { line ->
             if (sensitiveLine.containsMatchIn(line) || credentials.any { line.contains(it) }) "[redacted]" else line

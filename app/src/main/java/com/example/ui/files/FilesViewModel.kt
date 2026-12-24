@@ -63,7 +63,7 @@ data class FilesUiState(
 
 // A model or provider change must not switch the SFTP working directory.
 internal fun ServerConfig.sftpTarget() = ServerConfig(sshHost = sshHost, sshPort = sshPort,
-    sshUser = sshUser, sshPassword = sshPassword)
+    sshUser = sshUser, sshPassword = sshPassword, sshPrivateKey = sshPrivateKey, sshKeyPassphrase = sshKeyPassphrase)
 
 class FilesViewModel(
     private val sftpManager: SftpManager

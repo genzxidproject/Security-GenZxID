@@ -1,5 +1,6 @@
 package com.example.data.hermes
 
+import com.example.data.security.authenticate
 import com.example.data.agent.Outcome
 import com.example.data.agent.RunStep
 import com.example.data.agent.Work
@@ -33,8 +34,7 @@ internal enum class ProviderCheck(val wire: String, val description: String, val
         val session = ssh.getSession(config.sshUser, config.sshHost, config.sshPort)
         try {
             session.setConfig("StrictHostKeyChecking", "yes")
-            session.setConfig("PreferredAuthentications", "password,keyboard-interactive")
-            session.setPassword(config.sshPassword)
+            session.authenticate(ssh, config)
             SshConnectionPolicy.configure(session)
             ensureActive()
             guard()

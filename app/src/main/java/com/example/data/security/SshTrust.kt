@@ -23,6 +23,25 @@ object SshTrust {
         if (!knownHosts.exists()) knownHosts.createNewFile()
     }
 
+    data class TrustedKey(val type: String, val fingerprint: String)
+
+    private fun entry(host: String, port: Int) = if (port == 22) host else "[$host]:$port"
+
+    private fun repository() = JSch().apply { setKnownHosts(knownHosts.absolutePath) }.hostKeyRepository
+
+    /** Keys accepted earlier for exactly this address and port. */
+    fun trusted(host: String, port: Int): List<TrustedKey> {
+        if (host.isBlank() || !::knownHosts.isInitialized) return emptyList()
+        val name = entry(host, port)
+        return repository().getHostKey(name, null).orEmpty().filter { it.host.equals(name, ignoreCase = true) }
+            .map { TrustedKey(it.type, sshFingerprint(android.util.Base64.decode(it.key, android.util.Base64.DEFAULT))) }
+    }
+
+    /** The next connection asks the user to verify whatever key the server then presents. */
+    fun forget(host: String, port: Int) {
+        if (host.isNotBlank() && ::knownHosts.isInitialized) repository().remove(entry(host, port), null)
+    }
+
     fun configure(jsch: JSch, cancellationJob: Job? = null): UserInfo {
         jsch.setKnownHosts(knownHosts.absolutePath)
         return object : UserInfo {

@@ -1,5 +1,6 @@
 package com.example.data.ssh
 
+import com.example.data.security.authenticate
 import com.example.data.model.ServerConfig
 import com.jcraft.jsch.ChannelExec
 import com.jcraft.jsch.JSch
@@ -194,10 +195,9 @@ class SshTerminalManager(
             val jsch = JSch()
             val trust = com.example.data.security.SshTrust.configure(jsch, coroutineContext[kotlinx.coroutines.Job])
             execSession = jsch.getSession(config.sshUser, config.sshHost, config.sshPort).apply {
-                setPassword(config.sshPassword)
+                authenticate(jsch, config)
                 userInfo = trust
                 setConfig("StrictHostKeyChecking", "ask")
-                setConfig("PreferredAuthentications", "password,keyboard-interactive")
                 connect(10000)
             }
 

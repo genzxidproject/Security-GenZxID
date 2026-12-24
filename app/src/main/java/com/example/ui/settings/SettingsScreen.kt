@@ -188,8 +188,8 @@ fun SettingsScreen(
     }
 
     if (activeSection == "add_host") {
-        AddHostScreen(modifier, bottomOverlayInset, onCancel = { navigateUp() }) { name, mascot, host, port, user, secret ->
-            if (viewModel.saveNewProfile(name, mascot, host, port, user, secret, onConfigUpdated)) navigateUp()
+        AddHostScreen(modifier, bottomOverlayInset, onCancel = { navigateUp() }) { name, mascot, host, port, user, secret, key, passphrase ->
+            if (viewModel.saveNewProfile(name, mascot, host, port, user, secret, key, passphrase, onConfigUpdated)) navigateUp()
         }
         return
     }
@@ -521,9 +521,11 @@ fun SettingsScreen(
                             SecretField(uiState.password, viewModel::updatePassword, tr("Password SSH", "SSH password"),
                                 uiState.passwordVisible, viewModel::togglePasswordVisibility, "settings_password_input",
                                 tr("Tampilkan atau sembunyikan kata sandi", "Show or hide password"))
+                            SshKeyFields(uiState.sshKey, uiState.sshKeyPassphrase, viewModel::updateSshKey)
                         }
                     }
                     item("ssh_test") { TestConnection(false, uiState.isTestingSsh, uiState.sshTestResult, viewModel::testSshConnection) }
+                    item("host_keys") { TrustedHostKeys(uiState.host.trim(), uiState.portText.toIntOrNull() ?: 22) }
                 }
                 "provider" -> {
                     item("provider_fields") {
@@ -547,12 +549,22 @@ fun SettingsScreen(
                             }
                         }
                     }
+                    item("screenshots") {
+                        SettingsGroup {
+                            PreferenceSwitch(tr("Blokir tangkapan layar", "Block screenshots"),
+                                tr("Juga mencegah rekaman layar dan menyembunyikan isi aplikasi di daftar aplikasi terakhir.",
+                                    "Also prevents screen recording and hides the app's content in recent apps."),
+                                appearance.blockScreenshots, "block_screenshots") {
+                                appearanceStore.update(appearance.copy(blockScreenshots = it))
+                            }
+                        }
+                    }
                     item("about") {
                         DocumentLinks { legalDocument = it }
                     }
                     item("license_info") {
                         Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("© 2026 knxxy205 dan kontributor Hermes Home · GPL-3.0-only", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text("Berbasis Hermes Home · © 2026 knxxy205 dan kontributor Hermes Home · GPL-3.0-only", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                             Text(tr("Tanpa jaminan. Boleh dimodifikasi dan didistribusikan sesuai GPL versi 3.",
                                 "No warranty. Modification and distribution are permitted under GPL version 3."), color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                         }
@@ -570,7 +582,7 @@ private fun AddHostScreen(
     modifier: Modifier,
     bottomInset: androidx.compose.ui.unit.Dp,
     onCancel: () -> Unit,
-    onSave: (String, HostMascot, String, String, String, String) -> Unit
+    onSave: (String, HostMascot, String, String, String, String, String, String) -> Unit
 ) {
     var mascot by remember { mutableStateOf(HostMascot.SERVER) }
     var newProfileName by remember { mutableStateOf("") }
@@ -578,11 +590,13 @@ private fun AddHostScreen(
     var newProfilePort by remember { mutableStateOf("22") }
     var newProfileUser by remember { mutableStateOf("") }
     var newProfilePassword by remember { mutableStateOf("") }
+    var newKey by remember { mutableStateOf("") }
+    var newPassphrase by remember { mutableStateOf("") }
     var newProfilePasswordVisible by remember { mutableStateOf(false) }
 
     val validPort = newProfilePort.toIntOrNull()?.let { it in 1..65535 } == true
     val valid = newProfileName.isNotBlank() && newProfileHost.isNotBlank() && newProfileUser.isNotBlank() && validPort
-    val submit = { onSave(newProfileName, mascot, newProfileHost, newProfilePort, newProfileUser, newProfilePassword) }
+    val submit = { onSave(newProfileName, mascot, newProfileHost, newProfilePort, newProfileUser, newProfilePassword, newKey, newPassphrase) }
     Column(modifier.fillMaxSize().background(NavyDarkBackground).padding(bottom = bottomInset)) {
         SettingsBar("add_host", "", onBack = onCancel, onSave = submit, canSave = valid)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -595,7 +609,8 @@ private fun AddHostScreen(
                 SecretField(newProfilePassword, { newProfilePassword = it }, tr("Password SSH", "SSH password"),
                     newProfilePasswordVisible, { newProfilePasswordVisible = !newProfilePasswordVisible }, "new_host_secret",
                     tr("Tampilkan atau sembunyikan kata sandi", "Show or hide password"))
-                Text(tr("Host muncul di Terminal setelah kata sandi diisi.", "Add a password to show this host in Terminal."),
+                SshKeyFields(newKey, newPassphrase) { key, passphrase -> newKey = key; newPassphrase = passphrase }
+                Text(tr("Host muncul di Terminal setelah kata sandi atau SSH key diisi.", "Add a password or SSH key to show this host in Terminal."),
                     color = TextSecondary, style = MaterialTheme.typography.bodySmall)
             }
             Text(tr("Profil baru langsung aktif setelah disimpan.", "Saving makes the new profile active."),

@@ -11,10 +11,13 @@ data class ServerConfig(
     val hermesApiKey: String = "",
     val hermesModel: String = "hermes-3-llama-3.1-8b",
     val hermesProvider: String = "custom",
-    val llmProviders: Map<String, LlmProviderSettings> = emptyMap()
+    val llmProviders: Map<String, LlmProviderSettings> = emptyMap(),
+    val sshPrivateKey: String = "",
+    val sshKeyPassphrase: String = ""
 ) {
     val isSshConfigured: Boolean
-        get() = sshHost.isNotBlank() && sshUser.isNotBlank() && sshPassword.isNotBlank()
+        get() = sshHost.isNotBlank() && sshUser.isNotBlank() &&
+            (sshPassword.isNotBlank() || sshPrivateKey.isNotBlank())
 
     val isHermesConfigured: Boolean
         get() = hermesBaseUrl.isNotBlank() && hermesModel.isNotBlank() &&

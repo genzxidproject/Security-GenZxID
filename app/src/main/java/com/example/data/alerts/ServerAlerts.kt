@@ -5,7 +5,7 @@ import java.security.MessageDigest
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal enum class AlertKind { CONNECTION, CPU, MEMORY, HTTP, SSL, BACKUP }
+internal enum class AlertKind { CONNECTION, CPU, MEMORY, HTTP, SSL, BACKUP, REACHABLE }
 
 /** One change of state: [raised] is the problem appearing, otherwise it recovered. */
 internal data class AlertEvent(
@@ -26,6 +26,15 @@ internal class ServerAlerts(context: Context, private val clock: () -> Long = Sy
             // Nothing was watched while off, so no earlier problem may be assumed to persist.
             if (!value) prefs.all.keys.filter { it.startsWith("active_") }.forEach { edit.remove(it) }
             streaks.clear()
+            edit.apply()
+        }
+
+    /** The hourly reachability check that also runs while the app is closed. */
+    var checkWhenClosed: Boolean
+        get() = prefs.getBoolean("check_when_closed", true)
+        set(value) = synchronized(LOCK) {
+            val edit = prefs.edit().putBoolean("check_when_closed", value)
+            if (!value) prefs.all.keys.filter { it.startsWith("active_") && it.endsWith(AlertKind.REACHABLE.name) }.forEach { edit.remove(it) }
             edit.apply()
         }
 

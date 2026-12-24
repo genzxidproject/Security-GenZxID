@@ -8,6 +8,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.data.ssh.SshBackgroundPolicy
 import com.example.data.ssh.SshTerminalManager
@@ -185,7 +186,13 @@ class MainActivity : androidx.appcompat.app.AppCompatActivity() {
         enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
         requestHighestSupportedRefreshRate()
 
-        // Schedule periodic 1-hour background server health check
+        val preferences = com.example.data.preferences.AppPreferencesStore(applicationContext)
+        applyScreenshotPolicy(preferences.state.value.blockScreenshots)
+        screenshotPolicy = preferences
+        lifecycleScope.launch { preferences.state.collect { applyScreenshotPolicy(it.blockScreenshots) } }
+        com.example.data.security.EncryptedStorage(applicationContext).purgeOrphanedCredentials()
+
+        // Hourly reachability check, part of Server alerts and idle while those are off.
         ServerHealthWorker.schedulePeriodicCheck(applicationContext)
 
         setContent {
@@ -203,6 +210,18 @@ class MainActivity : androidx.appcompat.app.AppCompatActivity() {
         else if (terminalAction != null || openChat) reviewUpdate = false
         setIntent(intent)
         com.example.data.transfer.TransferNavigation.accept(intent, this)
+    }
+
+    private var screenshotPolicy: com.example.data.preferences.AppPreferencesStore? = null
+
+    private fun applyScreenshotPolicy(block: Boolean) {
+        val flag = android.view.WindowManager.LayoutParams.FLAG_SECURE
+        if (block) window.addFlags(flag) else window.clearFlags(flag)
+    }
+
+    override fun onDestroy() {
+        screenshotPolicy?.close()
+        super.onDestroy()
     }
 
     @Suppress("DEPRECATION")

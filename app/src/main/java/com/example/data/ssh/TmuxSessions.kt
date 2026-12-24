@@ -1,5 +1,6 @@
 package com.example.data.ssh
 
+import com.example.data.security.authenticate
 import android.content.Context
 import com.example.data.model.ServerConfig
 import com.example.data.security.SshTrust
@@ -82,9 +83,8 @@ internal class TmuxStore(context: Context) {
         SshTrust.configure(jsch, coroutineContext[Job])
         val transport = jsch.getSession(config.sshUser, config.sshHost, config.sshPort)
         try {
-            transport.setPassword(config.sshPassword)
+            transport.authenticate(jsch, config)
             transport.setConfig("StrictHostKeyChecking", "yes") // Never prompt to trust a new key for deletion.
-            transport.setConfig("PreferredAuthentications", "password,keyboard-interactive")
             SshConnectionPolicy.configure(transport)
             ensureActive()
             transport.connect(15_000)

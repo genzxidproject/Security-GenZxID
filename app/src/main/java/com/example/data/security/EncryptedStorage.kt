@@ -57,6 +57,10 @@ class EncryptedStorage(context: Context) {
         private const val KEY_ACTIVE_PROFILE_ID = "active_profile_id"
         private const val KEY_PROFILE_IDS = "saved_profile_ids"
         private const val PREFIX_PROFILE = "profile_"
+        private val PROFILE_KEY = Regex("profile_(.+)_(?:name|mascot|ssh_host|ssh_port|ssh_user|ssh_password|" +
+            "ssh_private_key|ssh_key_passphrase|hermes_base_url|hermes_api_key|hermes_model|hermes_provider|llm_providers)")
+        private val LEGACY_KEYS = setOf(KEY_SSH_HOST, KEY_SSH_PORT, KEY_SSH_USER, KEY_SSH_PASSWORD, KEY_HERMES_BASE_URL,
+            KEY_HERMES_API_KEY, KEY_HERMES_MODEL, KEY_HERMES_PROVIDER, KEY_LLM_PROVIDERS)
 
         private const val KEY_CUSTOM_SNIPPETS = "custom_terminal_snippets"
     }
@@ -194,7 +198,9 @@ class EncryptedStorage(context: Context) {
                     hermesApiKey = decrypt(encHermesKey),
                     hermesModel = if (prefs.contains("${PREFIX_PROFILE}${id}_hermes_model")) decrypt(encHermesModel) else "hermes-3-llama-3.1-8b",
                     hermesProvider = prefs.getString("${PREFIX_PROFILE}${id}_hermes_provider", "custom") ?: "custom",
-                    llmProviders = decodeProviders(decrypt(prefs.getString("${PREFIX_PROFILE}${id}_llm_providers", "") ?: ""))
+                    llmProviders = decodeProviders(decrypt(prefs.getString("${PREFIX_PROFILE}${id}_llm_providers", "") ?: "")),
+                    sshPrivateKey = decrypt(prefs.getString("${PREFIX_PROFILE}${id}_ssh_private_key", "") ?: ""),
+                    sshKeyPassphrase = decrypt(prefs.getString("${PREFIX_PROFILE}${id}_ssh_key_passphrase", "") ?: "")
                 )
                 val mascot = HostMascot.resolve(prefs.getString("${PREFIX_PROFILE}${id}_mascot", null), name, config.sshHost)
                 result.add(ConnectionProfile(id = id, name = name, config = config, mascot = mascot))
@@ -221,6 +227,8 @@ class EncryptedStorage(context: Context) {
             .putInt("${PREFIX_PROFILE}${profile.id}_ssh_port", profile.config.sshPort)
             .putString("${PREFIX_PROFILE}${profile.id}_ssh_user", encrypt(profile.config.sshUser))
             .putString("${PREFIX_PROFILE}${profile.id}_ssh_password", encrypt(profile.config.sshPassword))
+            .putString("${PREFIX_PROFILE}${profile.id}_ssh_private_key", encrypt(profile.config.sshPrivateKey))
+            .putString("${PREFIX_PROFILE}${profile.id}_ssh_key_passphrase", encrypt(profile.config.sshKeyPassphrase))
             .putString("${PREFIX_PROFILE}${profile.id}_hermes_base_url", encrypt(profile.config.hermesBaseUrl))
             .putString("${PREFIX_PROFILE}${profile.id}_hermes_api_key", encrypt(profile.config.hermesApiKey))
             .putString("${PREFIX_PROFILE}${profile.id}_hermes_model", encrypt(profile.config.hermesModel))
@@ -291,6 +299,7 @@ class EncryptedStorage(context: Context) {
         com.example.data.monitor.MonitorStore(appContext).removeProfile(profileId)
         val currentProfiles = loadProfiles().filter { it.id != profileId }
         saveProfileIds(currentProfiles.map { it.id })
+        purgeOrphanedCredentials()
         if (getActiveProfileId() == profileId && currentProfiles.isNotEmpty()) {
             setActiveProfileId(currentProfiles.first().id)
         }
@@ -309,19 +318,19 @@ class EncryptedStorage(context: Context) {
             saveProfile(newProfile)
             saveProfileIds(profiles.map { it.id } + activeId)
         }
+    }
 
-        // Also save legacy keys for fallback safety
-        prefs.edit()
-            .putString(KEY_SSH_HOST, encrypt(config.sshHost))
-            .putInt(KEY_SSH_PORT, config.sshPort)
-            .putString(KEY_SSH_USER, encrypt(config.sshUser))
-            .putString(KEY_SSH_PASSWORD, encrypt(config.sshPassword))
-            .putString(KEY_HERMES_BASE_URL, encrypt(config.hermesBaseUrl))
-            .putString(KEY_HERMES_API_KEY, encrypt(config.hermesApiKey))
-            .putString(KEY_HERMES_MODEL, encrypt(config.hermesModel))
-            .putString(KEY_HERMES_PROVIDER, config.hermesProvider)
-            .putString(KEY_LLM_PROVIDERS, encrypt(encodeProviders(config.withCurrentProviderSaved().llmProviders).toString()))
-            .apply()
+    /**
+     * Removes credentials no saved profile owns: those of deleted or replaced profiles, and the
+     * single-server copy written by earlier versions, which profiles have replaced.
+     */
+    fun purgeOrphanedCredentials() {
+        val saved = prefs.getString(KEY_PROFILE_IDS, null)?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
+        if (saved.isNullOrEmpty()) return // Still on the single-server format: that copy is the only one.
+        val stale = prefs.all.keys.filter { key ->
+            key in LEGACY_KEYS || PROFILE_KEY.matchEntire(key)?.let { it.groupValues[1] !in saved } == true
+        }
+        if (stale.isNotEmpty()) prefs.edit().apply { stale.forEach { remove(it) } }.apply()
     }
 
     fun loadConfig(): ServerConfig {
@@ -745,6 +754,8 @@ class EncryptedStorage(context: Context) {
                     put("sshPort", p.config.sshPort)
                     put("sshUser", p.config.sshUser)
                     put("sshPassword", p.config.sshPassword)
+                    put("sshPrivateKey", p.config.sshPrivateKey)
+                    put("sshKeyPassphrase", p.config.sshKeyPassphrase)
                     put("hermesBaseUrl", p.config.hermesBaseUrl)
                     put("hermesApiKey", p.config.hermesApiKey)
                     put("hermesModel", p.config.hermesModel)
@@ -808,7 +819,9 @@ class EncryptedStorage(context: Context) {
                     hermesApiKey = hermesKey,
                     hermesModel = hermesModel,
                     hermesProvider = obj.optString("hermesProvider", "custom"),
-                    llmProviders = decodeProviders(obj.optJSONObject("llmProviders")?.toString().orEmpty())
+                    llmProviders = decodeProviders(obj.optJSONObject("llmProviders")?.toString().orEmpty()),
+                    sshPrivateKey = obj.optString("sshPrivateKey", ""),
+                    sshKeyPassphrase = obj.optString("sshKeyPassphrase", "")
                 )
                 val mascot = HostMascot.resolve(obj.optString("mascot"), name, config.sshHost)
                 importedProfiles.add(ConnectionProfile(id = id, name = name, config = config, mascot = mascot))
@@ -830,6 +843,7 @@ class EncryptedStorage(context: Context) {
             saveProfileIds(importedProfiles.map { it.id })
             setActiveProfileId(importedProfiles.first().id)
             saveConfig(importedProfiles.first().config)
+            purgeOrphanedCredentials()
 
             Result.success(importedProfiles)
         } catch (e: Exception) {

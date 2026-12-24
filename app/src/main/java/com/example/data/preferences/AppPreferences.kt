@@ -27,7 +27,8 @@ data class AppPreferences(
     val chatFocused: Boolean = true,
     val agentEffort: String = "",
     val denyAgentRequests: Boolean = false,
-    val providerCopyOnly: Boolean = false
+    val providerCopyOnly: Boolean = false,
+    val blockScreenshots: Boolean = false
 ) {
     fun normalized() = copy(
         terminalPalette = TerminalPalette.from(terminalPalette).id,
@@ -82,7 +83,8 @@ class AppPreferencesStore(context: Context) : AutoCloseable {
         appLanguage = prefs.getString("app_language", "id") ?: "id",
         themeMode = prefs.getString("theme_mode", "system") ?: "system",
         filesSort = prefs.getString("files_sort", "name") ?: "name",
-        showHiddenFiles = prefs.getBoolean("show_hidden_files", false)
+        showHiddenFiles = prefs.getBoolean("show_hidden_files", false),
+        blockScreenshots = prefs.getBoolean("block_screenshots", false)
     ).normalized()
 
     fun update(value: AppPreferences) {
@@ -108,6 +110,7 @@ class AppPreferencesStore(context: Context) : AutoCloseable {
             .putString("theme_mode", next.themeMode)
             .putString("files_sort", next.filesSort)
             .putBoolean("show_hidden_files", next.showHiddenFiles)
+            .putBoolean("block_screenshots", next.blockScreenshots)
             .apply()
         mutableState.value = next
     }

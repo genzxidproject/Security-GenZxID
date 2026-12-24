@@ -67,8 +67,8 @@ android {
     applicationId = "com.aistudio.homeserver.thns"
     minSdk = 24
     targetSdk = 36
-    versionCode = 17
-    versionName = "1.10.0"
+    versionCode = 18
+    versionName = "1.11.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -140,6 +140,8 @@ android {
     compose = true
     buildConfig = true
   }
+  // Bouncy Castle tables for algorithms SSH does not use, and duplicate OSGi metadata.
+  packaging { resources { excludes += listOf("org/bouncycastle/pqc/**", "META-INF/versions/*/OSGI-INF/**") } }
   testOptions { unitTests { isIncludeAndroidResources = true } }
   dependenciesInfo {
     includeInApk = false
@@ -258,6 +260,8 @@ dependencies {
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.okhttp)
   implementation("com.github.mwiede:jsch:0.2.20")
+  // JSch needs it for Ed25519 keys on Android, whose own providers lack them on most versions.
+  implementation("org.bouncycastle:bcprov-jdk18on:1.81")
   // implementation(libs.play.services.location)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
@@ -266,6 +270,7 @@ dependencies {
   testImplementation("com.squareup.okhttp3:mockwebserver:4.10.0")
   testImplementation("org.apache.sshd:sshd-core:2.14.0")
   testImplementation("org.apache.sshd:sshd-sftp:2.14.0")
+  testImplementation("net.i2p.crypto:eddsa:0.3.0") // lets the test server accept Ed25519 keys
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)
   testImplementation(libs.roborazzi)

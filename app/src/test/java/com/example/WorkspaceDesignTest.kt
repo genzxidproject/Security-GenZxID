@@ -662,6 +662,18 @@ class WorkspaceDesignTest {
         }
     }
 
+    @Test fun sshPageCreatesAKeyAndShowsOnlyItsPublicSide() {
+        settings(true, compact = false)
+        openDetail("ssh")
+        compose.onNodeWithTag("settings_list").performScrollToNode(hasTestTag("ssh_key_create"))
+        compose.onNodeWithTag("ssh_key_none").assertExists()
+        compose.onNodeWithTag("ssh_key_create").performScrollTo().performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag("ssh_key_info").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("ssh_key_info").assertTextContains("ssh-ed25519", substring = true)
+        compose.onAllNodesWithText("PRIVATE KEY", substring = true).assertCountEquals(0)
+        capture("ssh-key")
+    }
+
     @Test fun profilePopupsAndOfflineDocumentsCanBeDismissed() {
         settings(true, compact = false)
         openDetail("connection")

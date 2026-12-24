@@ -1,5 +1,6 @@
 package com.example.ui.settings
 
+import com.example.data.security.authenticate
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -30,6 +31,8 @@ data class SettingsUiState(
     val user: String = "",
     val password: String = "",
     val passwordVisible: Boolean = false,
+    val sshKey: String = "",
+    val sshKeyPassphrase: String = "",
     val hermesUrl: String = "",
     val hermesKey: String = "",
     val hermesKeyVisible: Boolean = false,
@@ -63,7 +66,9 @@ data class SettingsUiState(
             hermesApiKey = hermesKey.trim(),
             hermesModel = hermesModel.trim(),
             hermesProvider = hermesProvider,
-            llmProviders = llmProviders
+            llmProviders = llmProviders,
+            sshPrivateKey = sshKey,
+            sshKeyPassphrase = sshKeyPassphrase
         ).withCurrentProviderSaved()
     }
 }
@@ -128,6 +133,8 @@ class SettingsViewModel(
                 portText = active.config.sshPort.toString(),
                 user = active.config.sshUser,
                 password = active.config.sshPassword,
+                sshKey = active.config.sshPrivateKey,
+                sshKeyPassphrase = active.config.sshKeyPassphrase,
                 hermesUrl = active.config.hermesBaseUrl,
                 hermesKey = active.config.hermesApiKey,
                 hermesModel = active.config.hermesModel,
@@ -185,6 +192,10 @@ class SettingsViewModel(
 
     fun updatePassword(password: String) {
         _uiState.update { it.copy(password = password) }
+    }
+
+    fun updateSshKey(privateKey: String, passphrase: String) {
+        _uiState.update { it.copy(sshKey = privateKey, sshKeyPassphrase = passphrase, sshTestResult = null) }
     }
 
     fun togglePasswordVisibility() {
@@ -286,6 +297,8 @@ class SettingsViewModel(
                 portText = switched.config.sshPort.toString(),
                 user = switched.config.sshUser,
                 password = switched.config.sshPassword,
+                sshKey = switched.config.sshPrivateKey,
+                sshKeyPassphrase = switched.config.sshKeyPassphrase,
                 hermesUrl = switched.config.hermesBaseUrl,
                 hermesKey = switched.config.hermesApiKey,
                 hermesModel = switched.config.hermesModel,
@@ -307,6 +320,8 @@ class SettingsViewModel(
         portText: String,
         user: String,
         password: String,
+        sshKey: String,
+        sshKeyPassphrase: String,
         onConfigUpdated: (ServerConfig) -> Unit
     ): Boolean {
         val state = _uiState.value
@@ -335,6 +350,8 @@ class SettingsViewModel(
                 sshPort = port,
                 sshUser = cleanUser,
                 sshPassword = password,
+                sshPrivateKey = sshKey,
+                sshKeyPassphrase = sshKeyPassphrase,
                 hermesBaseUrl = state.hermesUrl.trim(),
                 hermesApiKey = state.hermesKey.trim(),
                 hermesModel = state.hermesModel.trim()
@@ -354,6 +371,8 @@ class SettingsViewModel(
                 portText = newProfile.config.sshPort.toString(),
                 user = newProfile.config.sshUser,
                 password = newProfile.config.sshPassword,
+                sshKey = newProfile.config.sshPrivateKey,
+                sshKeyPassphrase = newProfile.config.sshKeyPassphrase,
                 sshTestResult = null,
                 statusMessage = "Profil '$cleanName' ditambahkan"
             )
@@ -385,6 +404,8 @@ class SettingsViewModel(
                 portText = next.config.sshPort.toString(),
                 user = next.config.sshUser,
                 password = next.config.sshPassword,
+                sshKey = next.config.sshPrivateKey,
+                sshKeyPassphrase = next.config.sshKeyPassphrase,
                 hermesUrl = next.config.hermesBaseUrl,
                 hermesKey = next.config.hermesApiKey,
                 hermesModel = next.config.hermesModel,
@@ -448,6 +469,8 @@ class SettingsViewModel(
                     portText = first.config.sshPort.toString(),
                     user = first.config.sshUser,
                     password = first.config.sshPassword,
+                    sshKey = first.config.sshPrivateKey,
+                    sshKeyPassphrase = first.config.sshKeyPassphrase,
                     hermesUrl = first.config.hermesBaseUrl,
                     hermesKey = first.config.hermesApiKey,
                     hermesModel = first.config.hermesModel,
@@ -467,7 +490,7 @@ class SettingsViewModel(
         val state = _uiState.value
         val cfg = state.buildServerConfig()
         if (!cfg.isSshConfigured) {
-            _uiState.update { it.copy(statusMessage = "Isi Host, User, dan Password dulu") }
+            _uiState.update { it.copy(statusMessage = "Isi Host, User, dan Password atau SSH key dulu") }
             return
         }
 
@@ -478,7 +501,7 @@ class SettingsViewModel(
                 val jsch = JSch()
                 val trust = com.example.data.security.SshTrust.configure(jsch)
                 val session = jsch.getSession(cfg.sshUser, cfg.sshHost, cfg.sshPort)
-                session.setPassword(cfg.sshPassword)
+                session.authenticate(jsch, cfg)
                 session.userInfo = trust
                 session.setConfig("StrictHostKeyChecking", "ask")
                 session.connect(10000)
@@ -569,6 +592,8 @@ class SettingsViewModel(
                 portText = "22",
                 user = "",
                 password = "",
+                sshKey = "",
+                sshKeyPassphrase = "",
                 hermesUrl = "",
                 hermesKey = "",
                 hermesModel = "hermes-3-llama-3.1-8b",

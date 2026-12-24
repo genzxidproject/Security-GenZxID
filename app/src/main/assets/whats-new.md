@@ -1,27 +1,29 @@
-<!-- hermes-version-code: 17 -->
+<!-- hermes-version-code: 18 -->
 
 ### Fitur baru
-- Pemeriksaan URL dengan kode HTTP dan waktu respons.
-- Masa berlaku sertifikat SSL dan status backup dari server.
-- Agen VPS opsional kini juga memeriksa URL, sertifikat, dan backup.
+- Login dengan SSH key: impor, tempel, atau buat Ed25519 baru.
+- Kelola kunci host tepercaya dari halaman Koneksi SSH.
+- Opsi memblokir tangkapan layar dan rekaman layar.
 
 ### Perbaikan
-- Status hanya ditampilkan dari pemeriksaan yang benar-benar dilakukan.
-- Alamat yang berisi kata sandi atau token ditolak.
+- Pemeriksaan server tiap jam kini mengikuti Peringatan server dan tidak lagi mengulang notifikasi.
+- Menghapus profil kini juga menghapus kredensialnya, termasuk sisa dari versi lama.
+- Dokumen dan kontak kini mengarah ke Security GenZxID.
 
 ### Perubahan UI
-- Halaman Monitoring layanan baru di Pengaturan.
-- Keadaan belum dikonfigurasi dan belum diperiksa ditampilkan jelas.
+- Bagian SSH key dan sidik jari kunci host di halaman Koneksi SSH.
+- Sakelar "Cek saat aplikasi ditutup" di Peringatan server.
 
 ### New features
-- URL checks with HTTP status and response time.
-- SSL certificate expiry and backup status from your server.
-- The optional VPS agent also checks URLs, certificates and backups.
+- Sign in with an SSH key: import, paste, or create a new Ed25519 key.
+- Manage trusted host keys on the SSH connection page.
+- An option to block screenshots and screen recording.
 
 ### Fixes
-- Status appears only from checks that really ran.
-- Addresses containing passwords or tokens are refused.
+- The hourly server check now follows Server alerts and no longer repeats notifications.
+- Deleting a profile now also deletes its credentials, including leftovers from older versions.
+- Documents and contacts now point to Security GenZxID.
 
 ### UI changes
-- A new Service monitoring page in Settings.
-- Not configured and not checked states are shown plainly.
+- SSH key and host key fingerprints on the SSH connection page.
+- A "Check while the app is closed" switch in Server alerts.

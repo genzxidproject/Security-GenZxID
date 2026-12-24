@@ -1,5 +1,6 @@
 package com.example.data.ssh
 
+import com.example.data.security.authenticate
 import com.example.data.model.ServerConfig
 import com.jcraft.jsch.Channel as SshChannel
 import com.jcraft.jsch.ChannelExec
@@ -285,10 +286,9 @@ class SshTerminalSession(
                 val jsch = sshFactory()
                 val trust = com.example.data.security.SshTrust.configure(jsch, coroutineContext[Job])
                 newSession = jsch.getSession(config.sshUser, config.sshHost, config.sshPort)
-                newSession.setPassword(config.sshPassword)
+                newSession.authenticate(jsch, config)
                 newSession.userInfo = trust
                 newSession.setConfig("StrictHostKeyChecking", "ask")
-                newSession.setConfig("PreferredAuthentications", "password,keyboard-interactive")
                 SshConnectionPolicy.configureTerminal(newSession)
                 synchronized(this@SshTerminalSession) {
                     if (generation.get() != token) return@launch

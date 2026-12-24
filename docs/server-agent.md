@@ -1,6 +1,6 @@
 # Server agent (monitoring while the app is closed)
 
-The app only watches while its process is alive. This optional agent runs **on your server**
+The app watches metrics only while its process is alive; when closed it checks just the active profile's SSH port, about hourly. This optional agent runs **on your server**
 once a minute and reports to Telegram. The app does not contain, ask for or see the bot token.
 
 Try it on a test server first. Nothing here is installed automatically.

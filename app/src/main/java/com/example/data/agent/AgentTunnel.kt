@@ -1,5 +1,6 @@
 package com.example.data.agent
 
+import com.example.data.security.authenticate
 import com.example.data.model.ServerConfig
 import com.example.data.security.SshTrust
 import com.example.data.ssh.SshConnectionPolicy
@@ -110,10 +111,9 @@ private fun connectAgentSsh(config: ServerConfig, job: Job): Session {
     val trust = SshTrust.configure(jsch, job)
     val session = jsch.getSession(config.sshUser, config.sshHost, config.sshPort)
     try {
-        session.setPassword(config.sshPassword)
+        session.authenticate(jsch, config)
         session.userInfo = trust
         session.setConfig("StrictHostKeyChecking", "ask")
-        session.setConfig("PreferredAuthentications", "password,keyboard-interactive")
         SshConnectionPolicy.configure(session)
         session.connect(15_000)
         return session

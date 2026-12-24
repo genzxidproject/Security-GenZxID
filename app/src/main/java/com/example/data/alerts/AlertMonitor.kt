@@ -150,6 +150,8 @@ internal fun describe(event: AlertEvent, english: Boolean): String = when (event
         else { if (english) "Certificate renewed" else "Sertifikat sudah diperbarui" }
     AlertKind.BACKUP -> if (event.raised) { if (english) "Backup failed, stale or unreadable" else "Backup gagal, usang, atau tidak terbaca" }
         else { if (english) "Backup succeeded again" else "Backup berhasil lagi" }
+    AlertKind.REACHABLE -> if (event.raised) { if (english) "SSH port does not answer" else "Port SSH tidak menjawab" }
+        else { if (english) "SSH port answers again" else "Port SSH menjawab lagi" }
     AlertKind.CPU, AlertKind.MEMORY -> {
         val metric = if (event.kind == AlertKind.CPU) "CPU" else "RAM"
         if (event.raised) { if (english) "$metric high: ${event.percent}%" else "$metric tinggi: ${event.percent}%" }

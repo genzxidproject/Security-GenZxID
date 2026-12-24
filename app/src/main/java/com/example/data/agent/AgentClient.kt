@@ -12,7 +12,9 @@ import org.json.JSONObject
 import java.util.UUID
 
 internal fun agentIdentity(profile: String, config: ServerConfig): String {
-    val fields = listOf(profile, config.sshHost, config.sshPort.toString(), config.sshUser, config.sshPassword)
+    val fields = listOf(profile, config.sshHost, config.sshPort.toString(), config.sshUser, config.sshPassword) +
+        // Only when set, so identities saved before SSH keys existed stay valid.
+        listOf(config.sshPrivateKey).filter { it.isNotBlank() }
     val bytes = fields.joinToString("") { "${it.length}:$it" }.toByteArray()
     return java.math.BigInteger(1, java.security.MessageDigest.getInstance("SHA-256").digest(bytes)).toString(16)
 }

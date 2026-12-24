@@ -92,4 +92,19 @@ class ServerAlertsTest {
         alerts.clearHistory()
         assertTrue(alerts.history().isEmpty())
     }
+
+    @Test fun theHourlyCheckReportsAnOutageOnceAcrossRuns() = kotlinx.coroutines.runBlocking {
+        val profile = com.example.data.model.ConnectionProfile("p", "Web",
+            com.example.data.model.ServerConfig("192.0.2.1", 22, "root", "x"))
+        var probes = 0
+        suspend fun run(up: Boolean) = com.example.data.worker.checkReachability(ServerAlerts(context), profile, wait = 0) { probes++; up }
+        assertTrue(run(false)!!.raised)
+        assertEquals(3, probes)
+        repeat(3) { assertNull(run(false)) }
+        assertFalse(run(true)!!.raised)
+        assertNull(run(true))
+        assertEquals(listOf(AlertKind.REACHABLE, AlertKind.REACHABLE), alerts.history().map { it.kind })
+        alerts.enabled = false
+        assertNull(run(false))
+    }
 }

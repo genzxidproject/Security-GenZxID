@@ -4,7 +4,7 @@
 
 Do not include passwords, API keys, private keys, backup files, personal file contents, or unredacted server logs in public issues.
 
-When available, use [GitHub's private vulnerability reporting form](https://github.com/knxxy205/Hermes-Home/security/advisories/new). If that form is unavailable, open an issue titled "Request private security contact" with no vulnerability details or sensitive data. The maintainer can arrange a private channel before you share the report. Do not assume a public issue is a private reporting channel.
+When available, use [GitHub's private vulnerability reporting form](https://github.com/genzxidproject/Security-GenZxID/security/advisories/new). If that form is unavailable, open an issue titled "Request private security contact" with no vulnerability details or sensitive data. The maintainer can arrange a private channel before you share the report. Do not assume a public issue is a private reporting channel.
 
 Include the app version, Android version, a minimal reproduction using test data, expected/observed behavior, and the effect you believe an attacker could achieve. There is no guaranteed response time or bug-bounty program.
 

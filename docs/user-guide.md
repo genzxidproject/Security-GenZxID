@@ -1,6 +1,6 @@
 # Hermes Home · User guide
 
-[← Overview](../README.md) · [Bahasa Indonesia](../README.id.md) · [Download](https://github.com/knxxy205/Hermes-Home/releases/latest)
+[← Overview](../README.md) · [Bahasa Indonesia](../README.id.md) · [Download](https://github.com/genzxidproject/Security-GenZxID/releases)
 
 [Setup](#setup) · [Updates](#updating-an-existing-installation) · [Home](#home) · [Terminal](#terminal) · [Files](#files-over-sftp) · [Chat](#hermes-chat) · [Settings](#appearance-profiles-and-app-lock) · [Build](#build-and-test) · [Privacy](#security-and-privacy)
 
@@ -15,9 +15,9 @@ Use HTTPS for public AI endpoints. Plain HTTP is restricted to local/private des
 
 ## Setup
 
-1. Download a signed APK from [GitHub Releases](https://github.com/knxxy205/Hermes-Home/releases) and install it. Android may ask you to permit installation from your browser or file manager.
+1. Download a signed APK from [GitHub Releases](https://github.com/genzxidproject/Security-GenZxID/releases) and install it. Android may ask you to permit installation from your browser or file manager.
 2. Unlock Hermes Home using the app's unlock button and Android authentication.
-3. Open **Settings > Server profiles**. Add or select a profile. Under **SSH connection**, enter the host, port, username, and password.
+3. Open **Settings > Server profiles**. Add or select a profile. Under **SSH connection**, enter the host, port, username, and a password or SSH key.
 4. Save the profile and connect from Terminal or Files. Compare the SSH host-key fingerprint with a trusted source before accepting it; investigate an unexpected change.
 5. For chat, open **Settings > Server profiles > Provider & model**, choose a provider, save its base URL/API key/model, and select a text-chat model. Use the AI connection check to verify a reply.
 6. Open **Settings** to choose language, theme, terminal controls, or chat preferences.
@@ -65,7 +65,7 @@ Before a wider rollout, test an update from 1.3.2 without uninstalling and confi
 - Choose **Terminal HP** to open an interactive `/system/bin/sh` on this device without SSH. Try `pwd`, `ls -la` or `uname -a`. Each tab has its own shell and starts in the same persistent `files/home` directory. Type `exit` to end the shell or close the tab. Removing the app task ends active sessions.
 - The shell runs with the app’s Android UID and permissions, without root. It can read or change other app-owned files. Only run commands you trust. Available tools vary by Android build. Termux packages and `pkg` are not bundled.
 
-SSH login currently uses a username and password. Public-key authentication is not exposed in the app's connection settings.
+SSH login uses a password, an SSH key, or both (the key is tried first). Under **SSH connection** choose a key file, paste a key, or create a new Ed25519 key; OpenSSH, PEM, PKCS#8 and PuTTY formats work, with or without a passphrase. Add the public key to `~/.ssh/authorized_keys` on the server yourself. The private key is never shown again, but it is part of the password-protected profile export. The same page lists the host keys you trusted for that address and lets you forget them, for example after reinstalling a server.
 
 ## Files over SFTP
 

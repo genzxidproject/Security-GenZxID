@@ -1,5 +1,6 @@
 package com.example.data.sftp
 
+import com.example.data.security.authenticate
 import com.example.data.model.ServerConfig
 import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.JSch
@@ -126,7 +127,7 @@ services:
         val jsch = JSch()
         val trust = com.example.data.security.SshTrust.configure(jsch, kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job])
         val session = jsch.getSession(config.sshUser, config.sshHost, config.sshPort)
-        session.setPassword(config.sshPassword)
+        session.authenticate(jsch, config)
         session.userInfo = trust
         session.setConfig("StrictHostKeyChecking", "ask")
         com.example.data.ssh.SshConnectionPolicy.configure(session)

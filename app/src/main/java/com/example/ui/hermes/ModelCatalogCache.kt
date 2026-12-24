@@ -13,7 +13,7 @@ private val catalogSalt = UUID.randomUUID().toString().toByteArray()
 internal fun ServerConfig.catalogKey(): BigInteger {
     val digest = MessageDigest.getInstance("SHA-256")
     digest.update(catalogSalt)
-    for (field in listOf(hermesProvider, hermesBaseUrl, hermesApiKey, sshHost, sshPort.toString(), sshUser, sshPassword)) {
+    for (field in listOf(hermesProvider, hermesBaseUrl, hermesApiKey, sshHost, sshPort.toString(), sshUser, sshPassword, sshPrivateKey)) {
         val bytes = field.toByteArray()
         digest.update("${bytes.size}:".toByteArray())
         digest.update(bytes)
