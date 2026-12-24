@@ -10,11 +10,11 @@ Sudah terpasang? Buka **Pengaturan → Pembaruan aplikasi → Cek pembaruan**. P
 
 ## Kegunaan
 
-- **Dasbor.** CPU, RAM, dan disk lewat SSH dengan histori lokal sampai 7 hari, container Docker, serta pemilih server dengan favorit dan grup Produksi/Staging.
+- **Dasbor.** CPU, RAM, dan disk lewat SSH dengan histori lokal sampai 7 hari untuk semua server yang tersambung, ringkasan masalah aktif, container Docker, serta pemilih server dengan favorit dan grup Produksi/Staging.
 - **Terminal.** Sampai lima sesi SSH atau terminal HP, tmux, perintah tersimpan, dan pencarian.
 - **Berkas.** Jelajah, unggah, dan unduh lewat SFTP.
 - **Hermes.** Chat dengan provider AI pilihan Anda atau agen di server sendiri. Perintah selalu menunggu konfirmasi.
-- **Peringatan dan monitoring.** Koneksi terputus, ambang CPU/RAM, URL, sertifikat, dan status backup. [Agen server](docs/server-agent.md) opsional memantau saat aplikasi ditutup.
+- **Peringatan dan monitoring.** Koneksi terputus, ambang CPU/RAM/disk, URL, sertifikat, dan status backup. [Agen server](docs/server-agent.md) opsional memantau saat aplikasi ditutup.
 
 ## Keamanan
 

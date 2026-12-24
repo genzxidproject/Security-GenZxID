@@ -510,6 +510,7 @@ fun MainContentScreen(returnToChat: Boolean = false, onChatVisible: (Boolean) ->
                 .navigationContentPadding(navigationHeight, WindowInsets.ime)) {
                 HomeScreen(terminalManager, serverConfig, encryptedStorage, selectedTab == AppTab.HOME,
                     onSettings = { openSettingsDetail("connection") },
+                    onAlerts = { openSettingsDetail("alerts") },
                     onTerminal = { command -> commandToReview = command; openTerminal++; selectedTab = AppTab.TERMINAL },
                     onSelectProfile = { profile ->
                         encryptedStorage.setActiveProfileId(profile.id)

@@ -11,7 +11,8 @@ internal data class MetricSample(val time: Long, val cpu: Float?, val memory: Fl
 
 /** Ranges offered by the chart. Readings are averaged per bucket so every range stays drawable. */
 internal enum class HistoryRange(val millis: Long, val bucket: Long) {
-    HOUR(3_600_000L, 30_000L),
+    // One minute, so readings taken about every 30 seconds always fill neighbouring buckets.
+    HOUR(3_600_000L, 60_000L),
     DAY(86_400_000L, 300_000L),
     WEEK(604_800_000L, 1_800_000L)
 }
@@ -96,7 +97,15 @@ internal class MetricHistoryStore(context: Context) :
         const val NAME = "metric_history.db"
         const val RETENTION_DAYS = 7
         const val RETENTION_MS = RETENTION_DAYS * 86_400_000L
-        // About two servers watched around the clock for a week at one reading per 10 seconds.
-        const val MAX_ROWS = 130_000
+        // Five servers around the clock for a week, one of them on the Dashboard at a reading per 10 seconds.
+        const val MAX_ROWS = 160_000
     }
+}
+
+/** Whether every connected server is recorded while the app runs, or only the one on the Dashboard. */
+internal class MetricRecording(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("metric_recording", Context.MODE_PRIVATE)
+    var everyServer: Boolean
+        get() = prefs.getBoolean("every_server", true)
+        set(value) = prefs.edit().putBoolean("every_server", value).apply()
 }

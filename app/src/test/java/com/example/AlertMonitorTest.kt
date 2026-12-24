@@ -1,0 +1,80 @@
+package com.example
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.alerts.*
+import com.example.data.fleet.serverId
+import com.example.data.metrics.*
+import com.example.data.model.ServerConfig
+import com.example.data.security.SshTrust
+import com.example.data.ssh.*
+import kotlinx.coroutines.*
+import org.apache.sshd.server.SshServer
+import org.apache.sshd.server.keyprovider.SimpleGeneratorHostKeyProvider
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(SshAwareRobolectricTestRunner::class)
+@Config(sdk = [34])
+class AlertMonitorTest {
+    private val context get() = ApplicationProvider.getApplicationContext<Context>()
+
+    private fun server(reply: String) = SshServer.setUpDefaultServer().apply {
+        host = "127.0.0.1"
+        port = 0
+        keyPairProvider = SimpleGeneratorHostKeyProvider().apply { algorithm = "RSA"; keySize = 2048 }
+        setPasswordAuthenticator { user, password, _ -> user == "test" && password == "test-password" }
+        setShellFactory { EchoShell() }
+        setCommandFactory { _, _ -> EchoShell(reply) }
+        start()
+    }
+
+    @Test fun everyConnectedServerIsRecordedAndCheckedNotOnlyTheActiveOne() = runBlocking {
+        SshTrust.initialize(context)
+        val servers = listOf(server("disk 1000 250\n"), server("disk 1000 950\n"), server("not linux\n"))
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val trust = scope.launch { SshTrust.pending.collect { it?.answer?.complete(true) } }
+        val manager = SshTerminalManager(scope)
+        val alerts = ServerAlerts(context).apply { enabled = true }
+        val recording = MetricRecording(context)
+        val store = MetricHistoryStore(context).apply { clear(null) }
+        val monitor = AlertMonitor(context, manager, alerts, recording = recording, history = store)
+        val configs = servers.map { ServerConfig("127.0.0.1", it.port, "test", "test-password") }
+        fun latest(config: ServerConfig) = store.query(config.serverId, HistoryRange.HOUR, System.currentTimeMillis()).lastOrNull()
+        try {
+            configs.forEach { config ->
+                val tab = manager.createSession()
+                tab.connect(config)
+                withTimeout(15_000) { while (tab.connectionState.value !is TerminalConnectionState.Connected) delay(20) }
+            }
+            monitor.sample()
+            assertEquals(.25f, latest(configs[0])!!.disk!!, .001f)
+            assertEquals(.95f, latest(configs[1])!!.disk!!, .001f)
+            // What the server did not report is not made up.
+            assertNull(latest(configs[1])!!.cpu)
+            assertNull(latest(configs[2]))
+
+            fun rows() = store.readableDatabase.rawQuery("SELECT COUNT(*) FROM samples", null).use { it.moveToFirst(); it.getInt(0) }
+            assertEquals(2, rows())
+            monitor.sample()
+            assertEquals("a reading seconds ago is enough", 2, rows())
+            val problem = alerts.problems().single()
+            assertEquals(AlertKind.DISK to ServerAlerts.id(configs[1].serverId), problem.kind to problem.server)
+
+            store.clear(null)
+            recording.everyServer = false
+            monitor.sample()
+            assertEquals(0, rows())
+        } finally {
+            recording.everyServer = true
+            alerts.enabled = false
+            manager.destroy()
+            trust.cancel()
+            scope.cancel()
+            store.close()
+            servers.forEach { it.stop(true) }
+        }
+    }
+}

@@ -100,6 +100,39 @@ class HomeScreenTest {
         compose.runOnIdle { assertEquals("web", chosen) }
     }
 
+    @Test fun problemSummaryShowsWhatIsKnownAndCanHideOne() {
+        fun problem(kind: com.example.data.alerts.AlertKind, server: String, percent: Int? = null) =
+            com.example.data.alerts.AlertEvent(1_800_000_000_000L, server, server, kind, true, percent)
+        val problems = listOf(problem(com.example.data.alerts.AlertKind.DISK, "web", 93),
+            problem(com.example.data.alerts.AlertKind.CPU, "db", 97), problem(com.example.data.alerts.AlertKind.CONNECTION, "mail"),
+            problem(com.example.data.alerts.AlertKind.BACKUP, "web"))
+        val enabled = androidx.compose.runtime.mutableStateOf(true)
+        val shown = androidx.compose.runtime.mutableStateOf(problems)
+        var opened = 0
+        compose.setContent {
+            MyApplicationTheme(darkTheme = true) {
+                com.example.ui.home.ProblemCard(enabled.value, shown.value, setOf("web"), { opened++ }) { shown.value -= it }
+            }
+        }
+        compose.onNodeWithText("4 masalah aktif").assertIsDisplayed()
+        compose.onNodeWithText("web · Disk / tinggi: 93%").assertIsDisplayed()
+        // Only the CPU of the disconnected server is uncertain.
+        compose.onAllNodesWithText("kondisi terakhir", substring = true).assertCountEquals(1)
+        compose.onNodeWithText("Backup gagal", substring = true).assertDoesNotExist()
+        capture("problem-summary")
+        compose.onNodeWithTag("problem_more").performClick()
+        compose.onNodeWithText("Backup gagal", substring = true).assertExists()
+        compose.onNodeWithTag("problem_hide_disk").performClick()
+        compose.onNodeWithText("3 masalah aktif").assertIsDisplayed()
+        compose.runOnIdle { shown.value = emptyList() }
+        compose.onNodeWithText("Tidak ada masalah tercatat").assertIsDisplayed()
+        compose.runOnIdle { enabled.value = false }
+        compose.onNodeWithText("Peringatan server mati").assertIsDisplayed()
+        compose.onNodeWithText("Tidak ada masalah tercatat").assertDoesNotExist()
+        compose.onNodeWithTag("problem_open").performClick()
+        compose.runOnIdle { assertEquals(1, opened) }
+    }
+
     @Test fun chartNeverBridgesMissingOrUnmeasuredReadings() {
         fun at(second: Long, cpu: Float?) = com.example.data.metrics.MetricSample(second * 1000, cpu, null)
         val runs = com.example.ui.home.sampleRuns(listOf(at(0, .1f), at(10, .2f), at(20, null), at(30, .3f), at(300, .4f))) { it.cpu }

@@ -38,6 +38,9 @@ internal class HistoryControls(
     val range: HistoryRange = HistoryRange.HOUR,
     val now: Long? = null,
     val onRange: (HistoryRange) -> Unit = {},
+    /** Whether servers other than the one shown are recorded too; the switch is hidden without a handler. */
+    val everyServer: Boolean = true,
+    val onEveryServer: ((Boolean) -> Unit)? = null,
     /** Deletes this server's history, or every server's when the argument is true. */
     val onClear: (Boolean) -> Unit = {}
 )
@@ -144,14 +147,25 @@ internal fun UsageChart(samples: List<MetricSample>, cpuColor: Color, memoryColo
                 }
             }
             val average = when (range) {
-                HistoryRange.HOUR -> tr("30 detik", "30 seconds")
+                HistoryRange.HOUR -> tr("1 menit", "1 minute")
                 HistoryRange.DAY -> tr("5 menit", "5 minutes")
                 HistoryRange.WEEK -> tr("30 menit", "30 minutes")
             }
-            Text(tr("Rata-rata per $average. Direkam hanya saat Dasbor terbuka dan SSH tersambung; waktu lain kosong. " +
-                    "Disimpan di perangkat ini maksimal ${MetricHistoryStore.RETENTION_DAYS} hari.",
-                "Averaged per $average. Recorded only while the Dashboard is open and SSH is connected; other time is blank. " +
-                    "Kept on this device for at most ${MetricHistoryStore.RETENTION_DAYS} days."),
+            controls.onEveryServer?.let { change ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(tr("Rekam semua server yang tersambung", "Record every connected server"), Modifier.weight(1f), fontSize = 13.sp)
+                    Switch(controls.everyServer, change, Modifier.testTag("history_every_server"))
+                }
+            }
+            val days = MetricHistoryStore.RETENTION_DAYS
+            Text(if (controls.everyServer) tr("Rata-rata per $average. Direkam selama aplikasi berjalan dan SSH tersambung; waktu lain kosong. " +
+                    "Disimpan di perangkat ini maksimal $days hari.",
+                "Averaged per $average. Recorded while the app is running and SSH is connected; other time is blank. " +
+                    "Kept on this device for at most $days days.")
+                else tr("Rata-rata per $average. Direkam hanya untuk server ini saat Dasbor terbuka dan SSH tersambung; waktu lain kosong. " +
+                    "Disimpan di perangkat ini maksimal $days hari.",
+                "Averaged per $average. Recorded only for this server while the Dashboard is open and SSH is connected; other time is blank. " +
+                    "Kept on this device for at most $days days."),
                 color = colors.onSurfaceVariant, fontSize = 11.sp, lineHeight = 15.sp)
             TextButton({ confirmClear = true }, Modifier.testTag("history_clear")) {
                 Text(tr("Hapus histori", "Delete history"), color = colors.error)

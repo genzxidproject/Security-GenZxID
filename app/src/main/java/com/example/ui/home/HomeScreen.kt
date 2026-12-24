@@ -38,6 +38,7 @@ import com.example.ui.theme.MemoryAccent
 import com.example.ui.theme.CpuAccent
 import com.example.data.metrics.MetricSample
 import com.example.data.metrics.MetricHistoryStore
+import com.example.data.metrics.MetricRecording
 import com.example.data.fleet.serverId
 import com.example.data.metrics.HistoryRange
 import com.example.data.model.ConnectionProfile
@@ -52,7 +53,7 @@ import kotlinx.coroutines.launch
 internal fun HomeScreen(
     manager: SshTerminalManager, config: ServerConfig, vault: EncryptedStorage, active: Boolean,
     onSettings: () -> Unit, onTerminal: (CustomSnippet?) -> Unit,
-    onSelectProfile: ((ConnectionProfile) -> Unit)? = null
+    onSelectProfile: ((ConnectionProfile) -> Unit)? = null, onAlerts: () -> Unit = {}
 ) {
     val session by manager.activeSession.collectAsState()
     val connection by session.connectionState.collectAsState()
@@ -85,7 +86,10 @@ internal fun HomeScreen(
             }.getOrDefault(HistoryView(range, now))
         }
     }
-    val chart = HistoryControls(view.range, view.now, onRange = { range = it }) { everyServer ->
+    val recording = remember(appContext) { MetricRecording(appContext) }
+    var recordAll by remember { mutableStateOf(recording.everyServer) }
+    val chart = HistoryControls(view.range, view.now, onRange = { range = it }, everyServer = recordAll,
+        onEveryServer = { recording.everyServer = it; recordAll = it }) { everyServer ->
         scope.launch {
             withContext(Dispatchers.IO) { runCatching { store.clear(if (everyServer) null else server) } }
             stored++
@@ -129,6 +133,7 @@ internal fun HomeScreen(
         "${target.sshUser}@${target.sshHost}:${target.sshPort}" else tr("Belum ada host", "No host configured")
     HomeLayout(host, onSettings, if (connected) ({ refresh++ }) else null, loading) {
         if (onSelectProfile != null) ServerSwitcher(manager, vault, store, target, onSelectProfile)
+        if (target.isSshConfigured) ProblemSummary(manager, active, onAlerts)
         if (connected) {
             ServerOverview(metrics, updated, failed, onRefresh = { refresh++ }, onTerminal = { onTerminal(null) }, history = view.samples, chart = chart) {
                 key(session, connection, target) { DockerPanel(session, refresh, active) }

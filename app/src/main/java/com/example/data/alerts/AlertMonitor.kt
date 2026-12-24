@@ -9,6 +9,9 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.example.MainActivity
 import com.example.data.fleet.serverId
+import com.example.data.metrics.MetricHistoryStore
+import com.example.data.metrics.MetricRecording
+import com.example.data.metrics.MetricSample
 import com.example.data.monitor.ServiceChecker
 import com.example.data.model.ServerConfig
 import com.example.data.security.EncryptedStorage
@@ -58,7 +61,9 @@ internal class AlertMonitor(
     private val manager: SshTerminalManager,
     private val alerts: ServerAlerts = ServerAlerts(context),
     private val interval: Long = 30_000L,
-    private val serviceInterval: Long = 300_000L
+    private val serviceInterval: Long = 300_000L,
+    private val recording: MetricRecording = MetricRecording(context),
+    private val history: MetricHistoryStore = MetricHistoryStore(context)
 ) {
     private val app = context.applicationContext
     private val watch = ConnectionWatch(alerts)
@@ -72,10 +77,12 @@ internal class AlertMonitor(
             }
         }
         scope.launch {
-            while (true) {
-                delay(interval)
-                if (alerts.enabled) sample()
-            }
+            try {
+                while (true) {
+                    delay(interval)
+                    if (alerts.enabled || recording.everyServer) sample()
+                }
+            } finally { history.close() }
         }
         scope.launch {
             val checker = ServiceChecker(app, alerts)
@@ -98,21 +105,36 @@ internal class AlertMonitor(
         watch.observe(tab.id, config.serverId, state, tab.lastStop) { nameOf(config) }?.let { postAlert(app, it) }
     }
 
-    private suspend fun sample() {
-        val connected = manager.sessions.value
+    /** One reading of every connected server, side by side so a slow one cannot delay the others. */
+    internal suspend fun sample() = coroutineScope {
+        manager.sessions.value
             .filter { !it.isLocal && it.connectionState.value is TerminalConnectionState.Connected }
             .distinctBy { it.lastConfig?.serverId }
-        for (tab in connected) {
-            val config = tab.lastConfig ?: continue
-            try {
-                val metrics = tab.metrics()
-                alerts.reading(config.serverId, metrics.cpu, metrics.memory?.fraction) { nameOf(config) }.forEach { postAlert(app, it) }
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (_: Exception) {
-                // No Linux metrics is not an alert; connection loss is reported separately.
-            }
+            .forEach { tab -> tab.lastConfig?.let { config -> launch { sample(tab, config) } } }
+    }
+
+    private suspend fun sample(tab: SshTerminalSession, config: ServerConfig) {
+        val metrics = try {
+            tab.metrics()
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            return // No Linux metrics is not an alert; connection loss is reported separately.
         }
+        val server = config.serverId
+        // The tab may have moved to another server while the probe ran.
+        if (tab.lastConfig?.serverId != server) return
+        val now = System.currentTimeMillis()
+        // A full phone must not stop the alerts.
+        if (recording.everyServer) runCatching {
+            // The Dashboard already records the server it shows, more often than this.
+            val last = history.lastReading(server)
+            if (last == null || now - last !in 0L until DASHBOARD_PACE_MS)
+                history.record(server, MetricSample(now, metrics.cpu, metrics.memory?.fraction, metrics.root?.fraction))
+            history.pruneIfDue(now)
+        }
+        alerts.reading(server, metrics.cpu, metrics.memory?.fraction, metrics.root?.fraction) { nameOf(config) }
+            .forEach { postAlert(app, it) }
     }
 
     private fun nameOf(config: ServerConfig) = runCatching {
@@ -120,6 +142,7 @@ internal class AlertMonitor(
     }.getOrNull() ?: config.sshHost
 }
 
+private const val DASHBOARD_PACE_MS = 20_000L
 private const val CHANNEL = "server_alerts"
 private const val NOTICE_BASE = 0x5A0000
 
@@ -152,8 +175,8 @@ internal fun describe(event: AlertEvent, english: Boolean): String = when (event
         else { if (english) "Backup succeeded again" else "Backup berhasil lagi" }
     AlertKind.REACHABLE -> if (event.raised) { if (english) "SSH port does not answer" else "Port SSH tidak menjawab" }
         else { if (english) "SSH port answers again" else "Port SSH menjawab lagi" }
-    AlertKind.CPU, AlertKind.MEMORY -> {
-        val metric = if (event.kind == AlertKind.CPU) "CPU" else "RAM"
+    AlertKind.CPU, AlertKind.MEMORY, AlertKind.DISK -> {
+        val metric = when (event.kind) { AlertKind.CPU -> "CPU"; AlertKind.MEMORY -> "RAM"; else -> "Disk /" }
         if (event.raised) { if (english) "$metric high: ${event.percent}%" else "$metric tinggi: ${event.percent}%" }
         else { if (english) "$metric back to normal: ${event.percent}%" else "$metric kembali normal: ${event.percent}%" }
     }

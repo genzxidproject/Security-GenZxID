@@ -5,7 +5,7 @@ import java.security.MessageDigest
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal enum class AlertKind { CONNECTION, CPU, MEMORY, HTTP, SSL, BACKUP, REACHABLE }
+internal enum class AlertKind { CONNECTION, CPU, MEMORY, DISK, HTTP, SSL, BACKUP, REACHABLE }
 
 /** One change of state: [raised] is the problem appearing, otherwise it recovered. */
 internal data class AlertEvent(
@@ -55,8 +55,35 @@ internal class ServerAlerts(context: Context, private val clock: () -> Long = Sy
         prefs.edit().remove(activeKey(server, AlertKind.CONNECTION)).apply()
     }
 
-    fun reading(server: String, cpu: Float?, memory: Float?, name: () -> String): List<AlertEvent> =
-        listOfNotNull(evaluate(server, AlertKind.CPU, cpu, name), evaluate(server, AlertKind.MEMORY, memory, name))
+    fun reading(server: String, cpu: Float?, memory: Float?, disk: Float? = null, name: () -> String): List<AlertEvent> =
+        listOfNotNull(evaluate(server, AlertKind.CPU, cpu, name), evaluate(server, AlertKind.MEMORY, memory, name),
+            evaluate(server, AlertKind.DISK, disk, name))
+
+    /**
+     * Problems that were reported and have not recovered, newest first. Each is the state last
+     * observed: a server that is no longer connected keeps its problem until it is read again.
+     */
+    fun problems(): List<AlertEvent> {
+        val past by lazy { history() }
+        return prefs.all.mapNotNull { (key, value) ->
+            if (!key.startsWith("active_")) return@mapNotNull null
+            if (value is String) runCatching {
+                JSONObject(value).takeUnless { it.optBoolean("hidden") }?.let(::decode)
+            }.getOrNull() else {
+                // Written by a version that kept only the flag: the details may still be in the history.
+                val server = key.removePrefix("active_").substringBefore('_')
+                val kind = AlertKind.entries.firstOrNull { it.name == key.substringAfterLast('_') } ?: return@mapNotNull null
+                past.firstOrNull { it.server == server && it.kind == kind && it.raised }
+                    ?: AlertEvent(0, server, "Server", kind, true, null)
+            }
+        }.sortedByDescending { it.time }
+    }
+
+    /** Hides a problem from the summary. It stays active, so the same condition is not announced again. */
+    fun hide(problem: AlertEvent) = synchronized(LOCK) {
+        val key = "active_${problem.server}_${problem.kind.name}"
+        if (prefs.contains(key)) prefs.edit().remove(key).putString(key, encode(problem).put("hidden", true).toString()).apply()
+    }
 
     /** A yes/no check that changes state after [repeats] equal answers in a row. */
     fun check(target: String, kind: AlertKind, bad: Boolean, value: Int?, repeats: Int, name: () -> String): AlertEvent? =
@@ -96,12 +123,12 @@ internal class ServerAlerts(context: Context, private val clock: () -> Long = Sy
     private fun change(server: String, kind: AlertKind, raised: Boolean, percent: Int?, name: () -> String): AlertEvent? =
         synchronized(LOCK) {
             val key = activeKey(server, kind)
-            if (!enabled || prefs.getBoolean(key, false) == raised) return@synchronized null
-            val event = AlertEvent(clock(), hash(server), name(), kind, raised, percent)
+            if (!enabled || prefs.contains(key) == raised) return@synchronized null
+            val event = AlertEvent(clock(), id(server), name(), kind, raised, percent)
             val items = JSONArray().put(encode(event))
             history().take(MAX_HISTORY - 1).forEach { items.put(encode(it)) }
             val edit = prefs.edit().putString("history", items.toString())
-            if (raised) edit.putBoolean(key, true) else edit.remove(key)
+            if (raised) edit.putString(key, encode(event).toString()) else edit.remove(key)
             edit.apply()
             event
         }
@@ -110,26 +137,27 @@ internal class ServerAlerts(context: Context, private val clock: () -> Long = Sy
     fun history(): List<AlertEvent> = runCatching {
         val items = JSONArray(prefs.getString("history", "[]"))
         List(items.length()) { index ->
-            val item = items.getJSONObject(index)
-            AlertEvent(item.getLong("time"), item.getString("server"), item.getString("name"),
-                AlertKind.valueOf(item.getString("kind")), item.getBoolean("raised"),
-                if (item.has("percent")) item.getInt("percent") else null)
+            decode(items.getJSONObject(index))
         }
     }.getOrDefault(emptyList())
 
     fun clearHistory() = synchronized(LOCK) { prefs.edit().remove("history").apply() }
 
+    private fun decode(item: JSONObject) = AlertEvent(item.getLong("time"), item.getString("server"), item.getString("name"),
+        AlertKind.valueOf(item.getString("kind")), item.getBoolean("raised"),
+        if (item.has("percent")) item.getInt("percent") else null)
+
     private fun encode(event: AlertEvent) = JSONObject().put("time", event.time).put("server", event.server)
         .put("name", event.name).put("kind", event.kind.name).put("raised", event.raised)
         .apply { event.percent?.let { put("percent", it) } }
 
-    private fun activeKey(server: String, kind: AlertKind) = "active_${hash(server)}_${kind.name}"
-
-    // Addresses are kept encrypted elsewhere, so only a hash of the server is written here.
-    private fun hash(server: String) =
-        MessageDigest.getInstance("SHA-256").digest(server.toByteArray()).joinToString("") { "%02x".format(it) }
+    private fun activeKey(server: String, kind: AlertKind) = "active_${id(server)}_${kind.name}"
 
     companion object {
+        /** Addresses are kept encrypted elsewhere, so only a hash of the server is written here. */
+        fun id(server: String) =
+            MessageDigest.getInstance("SHA-256").digest(server.toByteArray()).joinToString("") { "%02x".format(it) }
+
         // Shared, so a manual check and the background loop count the same readings.
         private val streaks = mutableMapOf<String, Pair<Boolean, Int>>()
         const val DEFAULT_THRESHOLD = 90

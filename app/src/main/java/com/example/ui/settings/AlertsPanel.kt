@@ -36,6 +36,7 @@ internal fun AlertsPanel(active: Boolean) {
     var closed by remember { mutableStateOf(alerts.checkWhenClosed) }
     var cpu by remember { mutableIntStateOf(alerts.threshold(AlertKind.CPU)) }
     var memory by remember { mutableIntStateOf(alerts.threshold(AlertKind.MEMORY)) }
+    var disk by remember { mutableIntStateOf(alerts.threshold(AlertKind.DISK)) }
     var history by remember { mutableStateOf(alerts.history()) }
     var allowed by remember { mutableStateOf(SshNotifications.appAllowed(context)) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -54,7 +55,7 @@ internal fun AlertsPanel(active: Boolean) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(tr("Peringatan server", "Server alerts"), fontWeight = FontWeight.SemiBold)
-                        Text(tr("Koneksi, CPU/RAM, serta URL, sertifikat, dan backup.", "Connections, CPU/RAM, and URLs, certificates and backups."),
+                        Text(tr("Koneksi, CPU/RAM/disk, serta URL, sertifikat, dan backup.", "Connections, CPU/RAM/disk, and URLs, certificates and backups."),
                             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                     Switch(enabled, {
@@ -76,12 +77,13 @@ internal fun AlertsPanel(active: Boolean) {
                 }
                 ThresholdRow("CPU", cpu, "alert_cpu") { alerts.setThreshold(AlertKind.CPU, it); cpu = it }
                 ThresholdRow("RAM", memory, "alert_ram") { alerts.setThreshold(AlertKind.MEMORY, it); memory = it }
+                ThresholdRow("Disk /", disk, "alert_disk") { alerts.setThreshold(AlertKind.DISK, it); disk = it }
             }
         }
-        Text(tr("Koneksi dan CPU/RAM hanya dipantau pada sesi SSH yang terbuka, selama proses aplikasi hidup: sekitar tiap 30 detik, " +
+        Text(tr("Koneksi dan CPU/RAM/disk hanya dipantau pada sesi SSH yang terbuka, selama proses aplikasi hidup: sekitar tiap 30 detik, " +
                 "dan ambang harus terlewati dua kali. Saat aplikasi ditutup hanya port SSH profil aktif yang dicek, dan Android dapat menundanya. " +
                 "Untuk pemantauan rutin pasang agen di VPS (docs/server-agent.md).",
-            "Connections and CPU/RAM are watched only on open SSH sessions while the app process is alive: about every 30 seconds, " +
+            "Connections and CPU/RAM/disk are watched only on open SSH sessions while the app process is alive: about every 30 seconds, " +
                 "crossing the limit twice. While the app is closed only the active profile's SSH port is checked, and Android may delay it. " +
                 "For regular monitoring install the VPS agent (docs/server-agent.md)."),
             modifier = Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)

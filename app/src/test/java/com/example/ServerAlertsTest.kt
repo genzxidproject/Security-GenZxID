@@ -107,4 +107,68 @@ class ServerAlertsTest {
         alerts.enabled = false
         assertNull(run(false))
     }
+
+    @Test fun aFullDiskAlertsOnceAndCanBeOff() {
+        fun disk(value: Float) = alerts.reading("a", null, null, value) { "Web" }
+        assertTrue(disk(.92f).isEmpty())
+        assertEquals(AlertKind.DISK, disk(.92f).single().kind)
+        repeat(3) { assertTrue(disk(.93f).isEmpty()) }
+        assertTrue(disk(.60f).isEmpty())
+        assertFalse(disk(.60f).single().raised)
+        alerts.setThreshold(AlertKind.DISK, 0)
+        repeat(3) { assertTrue(disk(.99f).isEmpty()) }
+        assertEquals("Disk / tinggi: 92%", describe(alerts.history().last(), false))
+    }
+
+    @Test fun theSummaryKeepsOnlyUnrecoveredProblems() {
+        assertTrue(alerts.problems().isEmpty())
+        cpu(.95f); cpu(.95f)
+        alerts.connectionLost("b") { "Db" }
+        // The details do not depend on the history the user may clear, or on this instance.
+        alerts.clearHistory()
+        alerts = ServerAlerts(context)
+        assertEquals(setOf("Web" to 95, "Db" to null), alerts.problems().map { it.name to it.percent }.toSet())
+        alerts.connectionRestored("b") { "Db" }
+        val left = alerts.problems().single()
+        assertEquals(ServerAlerts.id("a"), left.server)
+
+        alerts.hide(left)
+        assertTrue(alerts.problems().isEmpty())
+        repeat(3) { assertTrue("hidden is not recovered", cpu(.96f).isEmpty()) }
+        cpu(.10f)
+        assertFalse(cpu(.10f).single().raised)
+        cpu(.97f)
+        assertTrue(cpu(.97f).single().raised)
+        assertEquals(97, alerts.problems().single().percent)
+        alerts.enabled = false
+        assertTrue(alerts.problems().isEmpty())
+    }
+
+    @Test fun problemsStoredByEarlierVersionsAreStillShownAndNotRepeated() {
+        cpu(.95f); cpu(.95f)
+        val key = "active_${ServerAlerts.id("a")}_CPU"
+        val prefs = context.getSharedPreferences("server_alerts", 0)
+        prefs.edit().remove(key).putBoolean(key, true).commit()
+        assertEquals("Web" to 95, alerts.problems().single().let { it.name to it.percent })
+        repeat(3) { assertTrue(cpu(.95f).isEmpty()) }
+        alerts.clearHistory()
+        assertEquals(AlertKind.CPU, alerts.problems().single().kind)
+        alerts.hide(alerts.problems().single())
+        assertTrue(alerts.problems().isEmpty())
+        cpu(.10f)
+        assertFalse(cpu(.10f).single().raised)
+    }
+
+    @Test fun deletingAProfileDropsTheProblemsOfItsServer() {
+        val vault = context.getSharedPreferences("homeserver_encrypted_vault", 0)
+        vault.edit().clear().putString("saved_profile_ids", "one,two").putString("active_profile_id", "one")
+            .putString("profile_one_name", "One").putString("profile_two_name", "Two")
+            .putInt("profile_one_ssh_port", 2201).putInt("profile_two_ssh_port", 2202).commit()
+        val storage = com.example.data.security.EncryptedStorage(context)
+        val servers = storage.loadProfiles().map { with(it.config) { "$sshUser@$sshHost:$sshPort" } }
+        assertEquals(2, servers.toSet().size)
+        servers.forEach { server -> alerts.connectionLost(server) { server } }
+        storage.deleteProfile("two")
+        assertEquals(servers.first(), alerts.problems().single().name)
+    }
 }

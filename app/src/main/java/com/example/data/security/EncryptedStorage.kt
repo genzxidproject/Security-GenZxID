@@ -1,5 +1,6 @@
 package com.example.data.security
 
+import com.example.data.fleet.serverId
 import com.example.data.agent.*
 import android.content.Context
 import android.content.SharedPreferences
@@ -297,7 +298,10 @@ class EncryptedStorage(context: Context) {
         AgentKind.entries.forEach { clearAgent(profileId, it) }
         com.example.data.fleet.ServerLabels(appContext).remove(profileId)
         com.example.data.monitor.MonitorStore(appContext).removeProfile(profileId)
-        val currentProfiles = loadProfiles().filter { it.id != profileId }
+        val (removed, currentProfiles) = loadProfiles().partition { it.id == profileId }
+        // Problems of a server no profile points at any more could never recover.
+        removed.map { it.config.serverId }.filter { server -> currentProfiles.none { it.config.serverId == server } }
+            .forEach { com.example.data.alerts.ServerAlerts(appContext).forget(it, *com.example.data.alerts.AlertKind.entries.toTypedArray()) }
         saveProfileIds(currentProfiles.map { it.id })
         purgeOrphanedCredentials()
         if (getActiveProfileId() == profileId && currentProfiles.isNotEmpty()) {

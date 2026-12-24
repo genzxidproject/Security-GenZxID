@@ -72,7 +72,7 @@ For each successful reply, a private local database records the time, service, a
 
 ## Server metric history
 
-While the Dashboard is open and SSH is connected, the CPU, RAM and disk percentages read from the server are stored in a database on this device. The server is identified by a hash of its user, host and port. Readings older than 7 days are removed while the Dashboard is in use, and the database is capped at 130,000 readings. It is excluded from Android backup and device transfer and is not sent anywhere. **Delete history** under the Dashboard chart removes it for one server or for all servers.
+While the app is running, the CPU, RAM and disk percentages of every server connected over SSH are read about every 30 seconds and stored in a database on this device. **Record every connected server** under the Dashboard chart turns this off; then only the server shown is recorded, while the Dashboard is open. The server is identified by a hash of its user, host and port. Readings older than 7 days are removed while recording or using the Dashboard, and the database is capped at 160,000 readings. It is excluded from Android backup and device transfer and is not sent anywhere. **Delete history** under the Dashboard chart removes it for one server or for all servers.
 
 ## Server list
 
@@ -80,7 +80,7 @@ Favorites and the Production or Staging group of each saved profile are stored o
 
 ## Server alerts
 
-Alerts are off by default. When on, the app watches its own open SSH sessions and reads CPU and RAM from connected servers about every 30 seconds. Up to 100 alerts (profile name, type, time and percentage) are stored on this device with a hash of the server address. The app sends them nowhere. The optional server agent in `agent/` runs on your own server and sends messages to Telegram with a token kept only there.
+Alerts are off by default. When on, the app watches its own open SSH sessions and reads CPU, RAM and disk usage from connected servers about every 30 seconds. The Dashboard lists problems that have not recovered. Up to 100 alerts (profile name, type, time and percentage) are stored on this device with a hash of the server address. The app sends them nowhere. The optional server agent in `agent/` runs on your own server and sends messages to Telegram with a token kept only there.
 
 ## Service monitoring
 
@@ -94,7 +94,7 @@ Only an explicit download retrieves the APK into private cache storage. Android 
 
 ## Connections and background work
 
-While Home is visible, the app periodically requests Linux CPU, memory, root disk and uptime statistics through the active SSH session. An independent read-only Docker query retrieves container names, images and states using the same account. These readings are not stored as a history or sent to a chat provider. Service shortcuts are encrypted locally, keyed by a digest of the SSH destination, and not included in profile exports. Opening one passes the selected web address to a browser, not the SSH credentials. Use HTTPS where possible; HTTP does not encrypt browser traffic.
+While Home is visible, the app periodically requests Linux CPU, memory, root disk and uptime statistics through the active SSH session. An independent read-only Docker query retrieves container names, images and states using the same account. Metric readings are stored as described under Server metric history; Docker readings are not stored. Neither is sent to a chat provider. Service shortcuts are encrypted locally, keyed by a digest of the SSH destination, and not included in profile exports. Opening one passes the selected web address to a browser, not the SSH credentials. Use HTTPS where possible; HTTP does not encrypt browser traffic.
 
 SSH and SFTP traffic use SSH encryption and server host-key checks. Hermes uses the HTTP(S) endpoint you configure. Public endpoints require HTTPS. Local/private HTTP remains available for self-hosted services and sends data without TLS on that network; use a trusted private network or HTTPS. The app checks HTTP destinations again after redirects.
 

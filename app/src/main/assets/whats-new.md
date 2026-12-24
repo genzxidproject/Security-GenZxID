@@ -1,29 +1,27 @@
-<!-- hermes-version-code: 18 -->
+<!-- hermes-version-code: 19 -->
 
 ### Fitur baru
-- Login dengan SSH key: impor, tempel, atau buat Ed25519 baru.
-- Kelola kunci host tepercaya dari halaman Koneksi SSH.
-- Opsi memblokir tangkapan layar dan rekaman layar.
+- Histori CPU, RAM, dan disk direkam untuk semua server yang tersambung selama aplikasi berjalan.
+- Peringatan disk dengan ambang yang bisa diatur atau dimatikan.
+- Ringkasan masalah aktif dari semua server di Dasbor.
 
 ### Perbaikan
-- Pemeriksaan server tiap jam kini mengikuti Peringatan server dan tidak lagi mengulang notifikasi.
-- Menghapus profil kini juga menghapus kredensialnya, termasuk sisa dari versi lama.
-- Dokumen dan kontak kini mengarah ke Security GenZxID.
+- Menghapus profil kini juga menghapus masalah aktif servernya.
+- Pembacaan metrik beberapa server berjalan bersamaan, jadi server yang lambat tidak menahan yang lain.
 
 ### Perubahan UI
-- Bagian SSH key dan sidik jari kunci host di halaman Koneksi SSH.
-- Sakelar "Cek saat aplikasi ditutup" di Peringatan server.
+- Kartu ringkasan masalah di bawah nama server; masalah bisa disembunyikan satu per satu.
+- Sakelar "Rekam semua server yang tersambung" di grafik histori; grafik 1 jam kini dirata-rata per menit.
 
 ### New features
-- Sign in with an SSH key: import, paste, or create a new Ed25519 key.
-- Manage trusted host keys on the SSH connection page.
-- An option to block screenshots and screen recording.
+- CPU, RAM and disk history is recorded for every connected server while the app is running.
+- Disk alerts with a limit you can adjust or turn off.
+- A Dashboard summary of active problems on all servers.
 
 ### Fixes
-- The hourly server check now follows Server alerts and no longer repeats notifications.
-- Deleting a profile now also deletes its credentials, including leftovers from older versions.
-- Documents and contacts now point to Security GenZxID.
+- Deleting a profile now also removes its server's active problems.
+- Metrics of several servers are read side by side, so a slow server no longer delays the others.
 
 ### UI changes
-- SSH key and host key fingerprints on the SSH connection page.
-- A "Check while the app is closed" switch in Server alerts.
+- A problem summary card under the server name; problems can be hidden one by one.
+- A "Record every connected server" switch in the history chart; the 1-hour chart now averages per minute.
