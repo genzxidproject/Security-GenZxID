@@ -1,25 +1,25 @@
-<!-- hermes-version-code: 15 -->
+<!-- hermes-version-code: 16 -->
 
 ### Fitur baru
-- Daftar semua server dari profil SSH tersimpan, dibuka dari Dasbor.
-- Pencarian nama atau host, favorit, serta grup Produksi dan Staging.
-- Status koneksi dan waktu metrik terakhir tiap server.
+- Peringatan saat koneksi SSH terputus dan pulih.
+- Ambang CPU dan RAM yang bisa diatur, dengan riwayat peringatan.
+- Agen opsional untuk VPS yang mengirim peringatan ke Telegram.
 
 ### Perbaikan
-- Berpindah server tidak memutus sesi SSH yang sedang berjalan.
-- Favorit dan grup ikut terhapus saat profilnya dihapus.
+- Kondisi yang sama tidak memicu notifikasi berulang.
+- Token Telegram tidak pernah disimpan di aplikasi.
 
 ### Perubahan UI
-- Baris pemilih server dengan titik status di bagian atas Dasbor.
+- Halaman Peringatan server baru di Pengaturan.
 
 ### New features
-- A list of all servers from your saved SSH profiles, opened from the Dashboard.
-- Search by name or host, favorites, and Production and Staging groups.
-- Connection status and time of the last stored metrics for each server.
+- Alerts when an SSH connection is lost and restored.
+- Adjustable CPU and RAM limits, with an alert history.
+- An optional VPS agent that sends alerts to Telegram.
 
 ### Fixes
-- Switching servers does not disconnect running SSH sessions.
-- Favorite and group are removed when their profile is deleted.
+- The same condition does not notify repeatedly.
+- The Telegram token is never stored in the app.
 
 ### UI changes
-- A server switcher row with a status dot at the top of the Dashboard.
+- A new Server alerts page in Settings.

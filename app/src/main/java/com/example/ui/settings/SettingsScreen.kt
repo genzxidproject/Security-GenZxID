@@ -535,6 +535,7 @@ fun SettingsScreen(
                         viewModel::testHermesEndpoint, accountSession = uiState.hermesProvider == "chatgpt") }
                 }
                 "updates" -> item("updates") { UpdatePanel(isTabActive) }
+                "alerts" -> item("alerts") { AlertsPanel(isTabActive) }
                 "about" -> {
                     item("security") {
                         SettingsGroup("Security GenZxID · ${BuildConfig.VERSION_NAME}") {

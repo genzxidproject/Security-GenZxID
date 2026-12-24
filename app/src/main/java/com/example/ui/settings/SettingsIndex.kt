@@ -47,6 +47,7 @@ internal fun SettingsBar(section: String, profile: String, onBack: () -> Unit, o
         "provider" -> tr("Provider & model", "Provider & model")
         "connection" -> tr("Profil server", "Server profiles")
         "updates" -> tr("Pembaruan aplikasi", "App updates")
+        "alerts" -> tr("Peringatan server", "Server alerts")
         "about" -> tr("Privasi & aplikasi", "Privacy & app")
         else -> tr("Pengaturan", "Settings")
     }
@@ -220,6 +221,8 @@ internal fun LazyListScope.settingsIndex(state: SettingsUiState, prefs: AppPrefe
                 value = if (prefs.chatFocused) "Server & Web" else tr("Bebas", "General")) { open("chat") }
             SettingsDivider()
             SettingsRow(Icons.Default.DataUsage, tr("Pemakaian AI", "AI usage"), "settings_usage") { open("usage") }
+            SettingsDivider()
+            SettingsRow(Icons.Default.Notifications, tr("Peringatan server", "Server alerts"), "settings_alerts") { open("alerts") }
             SettingsDivider()
             SettingsRow(Icons.Default.Shield, tr("Privasi & aplikasi", "Privacy & app"), "settings_about",
                 value = BuildConfig.VERSION_NAME) { open("about") }

@@ -78,6 +78,10 @@ While the Dashboard is open and SSH is connected, the CPU, RAM and disk percenta
 
 Favorites and the Production or Staging group of each saved profile are stored on this device. The list does not contact servers: status comes from SSH sessions that are already open.
 
+## Server alerts
+
+Alerts are off by default. When on, the app watches its own open SSH sessions and reads CPU and RAM from connected servers about every 30 seconds. Up to 100 alerts (profile name, type, time and percentage) are stored on this device with a hash of the server address. The app sends them nowhere. The optional server agent in `agent/` runs on your own server and sends messages to Telegram with a token kept only there.
+
 ## App updates
 
 A manual check contacts the public GitHub Releases API. If you enable automatic checks, Android schedules the same request approximately every 12 hours when online. GitHub and its download infrastructure can see the device's public IP and ordinary HTTP metadata. These requests do not include your server configuration, AI credentials or chat history. Release metadata and notification preferences are stored locally. You can turn off periodic checks in Settings → App updates.

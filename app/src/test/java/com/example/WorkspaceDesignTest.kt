@@ -630,6 +630,19 @@ class WorkspaceDesignTest {
         compose.onNodeWithTag("check_update").assertIsEnabled()
     }
 
+    @Test fun alertsPageIsOffByDefaultAndKeepsTheChosenLimit() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        settings(true, compact = false)
+        openDetail("alerts")
+        compose.onNodeWithTag("alerts_enabled").assertIsOff()
+        compose.onNodeWithTag("alert_cpu_80").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(80, com.example.data.alerts.ServerAlerts(context).threshold(com.example.data.alerts.AlertKind.CPU))
+        }
+        compose.onNodeWithTag("alert_history").assertExists()
+        capture("alerts")
+    }
+
     @Test fun profilePopupsAndOfflineDocumentsCanBeDismissed() {
         settings(true, compact = false)
         openDetail("connection")

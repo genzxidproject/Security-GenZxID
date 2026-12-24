@@ -3,6 +3,8 @@ package com.example.data.ssh
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
+import com.example.data.alerts.AlertMonitor
+import com.example.data.alerts.ServerAlerts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,11 +33,15 @@ object SshSessionHost {
         val owner = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         scope = owner
         return SshTerminalManager(owner, onUnexpectedLoss = {
-            owner.launch { SshNotifications.unexpectedLoss(app) }
+            // Server alerts report the same drop with the server's name, so don't notify twice.
+            owner.launch { if (!ServerAlerts(app).enabled) SshNotifications.unexpectedLoss(app) }
         }, terminalText = { id, en ->
             val localized = com.example.ui.i18n.AppLanguage.context(app)
             if (localized.resources.configuration.locales[0].language == "en") en else id
-        }) { startOwnerService(app) }.also { instance = it }
+        }) { startOwnerService(app) }.also {
+            instance = it
+            AlertMonitor(app, it).start(owner)
+        }
     }
 
     @Synchronized fun close() {
