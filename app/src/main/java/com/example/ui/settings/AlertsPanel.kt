@@ -87,6 +87,7 @@ internal fun AlertsPanel(active: Boolean) {
                 "crossing the limit twice. While the app is closed only the active profile's SSH port is checked, and Android may delay it. " +
                 "For regular monitoring install the VPS agent (docs/server-agent.md)."),
             modifier = Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        if (enabled) QuietSettings(alerts)
         SettingsGroup {
             Column(Modifier.fillMaxWidth().padding(16.dp).testTag("alert_history"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(tr("Riwayat peringatan", "Alert history"), fontWeight = FontWeight.SemiBold)

@@ -244,6 +244,8 @@ fun FilesScreen(
     var renameNewName by remember { mutableStateOf("") }
 
     var itemToDelete by remember { mutableStateOf<RemoteFileItem?>(null) }
+    var itemToPermit by remember { mutableStateOf<RemoteFileItem?>(null) }
+    var permissionIssue by remember { mutableStateOf<com.example.data.sftp.EditIssue?>(null) }
     var itemToInspect by remember { mutableStateOf<RemoteFileItem?>(null) }
     var itemsToDelete by remember { mutableStateOf<List<RemoteFileItem>?>(null) }
     var selectedPaths by remember(listState, showHidden) { mutableStateOf<Set<String>>(emptySet()) }
@@ -267,6 +269,7 @@ fun FilesScreen(
         itemsToDelete = null
         itemToRename = null
         itemToInspect = null
+        itemToPermit = null
     }
     val selectedItems = remember(listing, selectedPaths) { listing.selected(selectedPaths) }
     val selectionReady = selectedItems.isNotEmpty() && selectedItems.size == selectedPaths.size
@@ -689,7 +692,9 @@ fun FilesScreen(
                             onDelete = { itemToDelete = it },
                             onDownload = ::activate,
                             onInfo = { itemToInspect = it }, newPaths = newPaths, onAsk = askAbout, onWorkspace = chooseFolder,
-                            folderCount = listing.folderCount, listState = listState)
+                            folderCount = listing.folderCount, listState = listState,
+                            onEdit = { item: RemoteFileItem -> viewModel.openEditor(item, serverConfig) }.takeIf { serverConfig.isSshConfigured },
+                            onPermissions = { item: RemoteFileItem -> itemToPermit = item }.takeIf { serverConfig.isSshConfigured })
                     }
                 }
             }
@@ -710,6 +715,18 @@ fun FilesScreen(
                 } else askItem = null
             }
         }
+    }
+
+    viewModel.editor?.let { TextEditorDialog(it, viewModel::editText, viewModel::saveEditor, viewModel::closeEditor) }
+    itemToPermit?.let { item ->
+        PermissionDialog(item, { itemToPermit = null }) { mode ->
+            itemToPermit = null
+            viewModel.setPermissions(item, mode, serverConfig) { permissionIssue = it }
+        }
+    }
+    permissionIssue?.let { issue ->
+        AlertDialog(onDismissRequest = { permissionIssue = null }, title = { Text(tr("Izin tidak diubah", "Permissions not changed")) },
+            text = { Text(issueText(issue)) }, confirmButton = { TextButton({ permissionIssue = null }) { Text(tr("Tutup", "Close")) } })
     }
 
     itemToInspect?.let { item ->
@@ -1053,7 +1070,8 @@ internal fun FileItemsList(
     newPaths: Set<String> = emptySet(), onAsk: ((RemoteFileItem) -> Unit)? = null,
     onWorkspace: ((RemoteFileItem) -> Unit)? = null,
     folderCount: Int = remember(items) { items.indexOfFirst { !it.isDirectory }.let { if (it < 0) items.size else it } },
-    listState: LazyListState = rememberLazyListState()
+    listState: LazyListState = rememberLazyListState(),
+    onEdit: ((RemoteFileItem) -> Unit)? = null, onPermissions: ((RemoteFileItem) -> Unit)? = null
 ) {
     // The prepared list is already grouped. Both sublists are views, not copies of the directory.
     val folders = items.subList(0, folderCount)
@@ -1075,7 +1093,7 @@ internal fun FileItemsList(
         items(folders, key = { it.path }, contentType = { "file_row" }) { item ->
             FileItemCard(item, formatter, { onOpen(item) }, { onLongClick(item) }, { onRename(item) },
                 { onDelete(item) }, { onDownload(item) }, { onInfo(item) },
-                item.path in selectedPaths, selectedPaths.isNotEmpty(), showPath, onAsk = onAsk, onWorkspace = onWorkspace)
+                item.path in selectedPaths, selectedPaths.isNotEmpty(), showPath, onAsk = onAsk, onWorkspace = onWorkspace, onPermissions = onPermissions)
         }
         if (files.isNotEmpty()) {
             item(key = "files_header", contentType = "header") {
@@ -1085,7 +1103,7 @@ internal fun FileItemsList(
         items(files, key = { it.path }, contentType = { "file_row" }) { item ->
             FileItemCard(item, formatter, { onOpen(item) }, { onLongClick(item) }, { onRename(item) },
                 { onDelete(item) }, { onDownload(item) }, { onInfo(item) },
-                item.path in selectedPaths, selectedPaths.isNotEmpty(), showPath, isNew = item.path in newPaths, onAsk = onAsk)
+                item.path in selectedPaths, selectedPaths.isNotEmpty(), showPath, isNew = item.path in newPaths, onAsk = onAsk, onEdit = onEdit, onPermissions = onPermissions)
         }
     }
 }
@@ -1128,7 +1146,8 @@ internal fun FileItemCard(
     showPath: Boolean = false,
     isNew: Boolean = false,
     onAsk: ((RemoteFileItem) -> Unit)? = null,
-    onWorkspace: ((RemoteFileItem) -> Unit)? = null
+    onWorkspace: ((RemoteFileItem) -> Unit)? = null,
+    onEdit: ((RemoteFileItem) -> Unit)? = null, onPermissions: ((RemoteFileItem) -> Unit)? = null
 ) {
     var menuExpanded by remember(item, selectionMode) { mutableStateOf(false) }
     val detail = remember(item, formatter) { formatter.detail(item) }
@@ -1199,6 +1218,12 @@ internal fun FileItemCard(
                     leadingIcon = { MiniArt(R.drawable.pal_pocket, size = 26) },
                     onClick = { menuExpanded = false; onDownload() }
                 )
+                if (onEdit != null && item.canEditText()) DropdownMenuItem(
+                    text = { Text(tr("Edit teks", "Edit text"), color = TextPrimary) },
+                    leadingIcon = { MiniArt(R.drawable.pal_braces, size = 26) },
+                    modifier = Modifier.testTag("file_edit"),
+                    onClick = { menuExpanded = false; onEdit(item) }
+                )
                 DropdownMenuItem(
                     text = { Text(tr("Informasi file", "File information"), color = TextPrimary) },
                     leadingIcon = { MiniArt(R.drawable.pal_info, size = 26) },
@@ -1225,6 +1250,12 @@ internal fun FileItemCard(
                         menuExpanded = false
                         onRename()
                     }
+                )
+                if (onPermissions != null && !item.permissions.startsWith('l')) DropdownMenuItem(
+                    text = { Text(tr("Ubah izin", "Change permissions"), color = TextPrimary) },
+                    leadingIcon = { MiniArt(R.drawable.pal_lock, size = 26) },
+                    modifier = Modifier.testTag("file_permissions"),
+                    onClick = { menuExpanded = false; onPermissions(item) }
                 )
                 HorizontalDivider(Modifier.padding(horizontal = 14.dp))
                 DropdownMenuItem(

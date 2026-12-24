@@ -38,6 +38,7 @@ class ServerHealthWorker(
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val alerts = ServerAlerts(context)
+        com.example.data.alerts.postHeld(context, alerts)
         if (!alerts.enabled || !alerts.checkWhenClosed) return@withContext Result.success()
         val storage = EncryptedStorage(context)
         val active = storage.getActiveProfileId()

@@ -171,4 +171,63 @@ class ServerAlertsTest {
         storage.deleteProfile("two")
         assertEquals(servers.first(), alerts.problems().single().name)
     }
+
+    private var time = 0L
+    private fun at(hour: Int, minute: Int = 0, day: Int = 10) {
+        time = java.util.GregorianCalendar(2026, 0, day, hour, minute).timeInMillis
+    }
+
+    @Test fun quietHoursHoldNotificationsBackAndSumUpOnce() {
+        alerts = ServerAlerts(context) { time }
+        assertFalse("off by default", alerts.quietHours.on)
+        alerts.quietHours = ServerAlerts.QuietHours(true, 22, 7)
+        at(21, 59)
+        val before = alerts.connectionLost("early") { "Early" }!!
+        assertFalse(alerts.silenced(before))
+        at(23)
+        val web = alerts.connectionLost("web") { "Web" }!!
+        val db = alerts.connectionLost("db") { "DB" }!!
+        assertTrue(alerts.silenced(web) && alerts.silenced(db))
+        assertEquals("still recorded", 3, alerts.history().size)
+        at(3, day = 11)
+        assertTrue(alerts.silenced(alerts.connectionRestored("db") { "DB" }!!))
+        assertTrue("still quiet", alerts.takeHeld().isEmpty())
+        at(7, day = 11)
+        assertEquals("only what is new and not recovered", listOf("Web"), alerts.takeHeld().map { it.name })
+        assertTrue("once", alerts.takeHeld().isEmpty())
+        assertFalse(alerts.silenced(web))
+    }
+
+    @Test fun aMutedServerCoversItsServicesAndExpires() {
+        alerts = ServerAlerts(context) { time }
+        at(12)
+        alerts.mute("web", 1)
+        fun service(owner: String) = List(2) { alerts.check("$owner|x.service", AlertKind.SERVICE, true, null, 2, owner = owner) { owner } }.last()!!
+        val muted = service("web")
+        assertTrue(alerts.silenced(muted))
+        assertEquals("the owner is kept", muted, alerts.problems().single())
+        assertFalse(alerts.silenced(service("db")))
+        at(13, 1)
+        assertNull(alerts.mutedUntil("web"))
+        assertFalse(alerts.silenced(muted))
+        alerts.mute("web", null)
+        at(12, day = 25)
+        assertTrue(alerts.silenced(muted))
+        alerts.unmute("web")
+        assertFalse(alerts.silenced(muted))
+    }
+
+    @Test @Config(sdk = [28]) fun silencedEventsMakeNoNotificationButARecoveryClearsTheOldOne() {
+        val now = System.currentTimeMillis()
+        val shown = org.robolectric.Shadows.shadowOf(context.getSystemService(android.app.NotificationManager::class.java))
+        fun event(raised: Boolean) = AlertEvent(now, ServerAlerts.id("web"), "Web", AlertKind.CPU, raised, 95)
+        postAlert(context, event(true))
+        assertEquals(1, shown.size())
+        alerts = ServerAlerts(context).apply { mute("web", null) }
+        postAlert(context, event(false))
+        assertEquals(0, shown.size())
+        postAlert(context, event(true))
+        assertEquals(0, shown.size())
+        alerts.unmute("web")
+    }
 }

@@ -46,6 +46,7 @@ Before a wider rollout, test an update from 1.3.2 without uninstalling and confi
 - Tap the arrow on the CPU card to return to the active terminal. RAM, disk and uptime open their respective details. The Docker card shows the active count; tap it to see every container by name, image and state, including stopped containers; search by name or image, or filter Up/Down, once there are more than four. In the Preview, tap a container to see its status, start time, exit code, restarts, restart policy and ports, read its last 200 log lines, and start, stop or restart it. Each action shows the exact `docker` command and runs only after you confirm. Logs stay on the phone and are not saved. Home checks Docker every 30 seconds while visible using the existing SSH account. If Docker access is unavailable, the Linux metrics continue separately.
 - The usage chart keeps up to 7 days for every server connected over SSH while the app is running. Switch servers to see another server's chart. Nothing is recorded while a server is disconnected or Android has ended the app.
 - With Server alerts on, the card under the server name lists problems of all servers that have not recovered: connections, CPU, RAM, disk, starred services, URLs, certificates and backups. The cross hides one until it recovers and happens again. Disk alerts cover only the root filesystem (`/`). Many Linux filesystems reserve about 5% for root, so a limit of 90% or lower warns more reliably than 95%.
+- **Pause notifications** in Settings → Server alerts sets quiet hours and mutes a server for 1, 8 or 24 hours or until you unmute it. Checks and history continue. Quiet hours hold back everything; problems that have not recovered are summed up in one notification afterwards (about hourly while the app is closed). Problems of a muted server appear only in the app. The Telegram agent on a VPS is not affected.
 - Add a named HTTP(S) port for the displayed server to launch it in a browser. Shortcuts are local to that SSH host, port and username. Review saved commands in Terminal before inserting them.
 
 ## Terminal
@@ -80,6 +81,14 @@ SSH login uses a password, an SSH key, or both (the key is tried first). Under *
 - Inspect names, paths, extensions, size, permissions, and modification times through file information.
 
 In the local Preview, tapping a file opens download confirmation without reading its contents. Once saved, use **Open folder** to choose a compatible file manager for the local directory or **Open with** to choose an app for the file. Android can fall back to its document picker. Folders on the remote SSH server stay in Files, not in the phone’s file manager. Android 7 may start in the default directory.
+
+### Edit text and permissions
+
+- **Edit text** opens a UTF-8 file of up to 128 KB. The text stays in memory: it survives rotation and app lock, but not Android ending the app. Line endings are kept.
+- Saving writes a private temporary file beside the original, gives it the same owner and access bits, and swaps it in. If the file changed on the server since you opened it, nothing is overwritten. A change in the instant before the swap cannot be excluded.
+- Saving needs write access to the folder. It is refused when the account cannot keep the file's owner or group. ACLs, extended attributes and hard links are not carried over. Links cannot be edited; open the original.
+- **Change permissions** sets read, write and run for owner, group and others on one item, never recursively. Setuid, setgid and sticky bits stay as they are.
+- Creating a file or renaming never replaces an existing item.
 
 ### Find files
 

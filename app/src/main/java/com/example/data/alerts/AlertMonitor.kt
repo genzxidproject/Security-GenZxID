@@ -82,6 +82,7 @@ internal class AlertMonitor(
             try {
                 while (true) {
                     delay(interval)
+                    postHeld(app, alerts)
                     if (alerts.enabled || recording.everyServer) sample()
                 }
             } finally { history.close() }
@@ -135,7 +136,7 @@ internal class AlertMonitor(
         if (tab.lastConfig?.serverId != server) return
         val still = watched.units(server)
         for ((unit, down) in states) if (down != null && unit in still) {
-            alerts.check(ServiceWatchStore.target(server, unit), AlertKind.SERVICE, down, null, ServerAlerts.REPEATS) {
+            alerts.check(ServiceWatchStore.target(server, unit), AlertKind.SERVICE, down, null, ServerAlerts.REPEATS, owner = server) {
                 "${nameOf(config)} · ${unit.removeSuffix(".service")}"
             }?.let { postAlert(app, it) }
         }
@@ -176,6 +177,29 @@ private const val NOTICE_BASE = 0x5A0000
 
 internal fun postAlert(context: Context, event: AlertEvent) {
     val app = context.applicationContext
+    if (ServerAlerts(app).silenced(event)) {
+        // A problem that is over must not stay on screen, but its recovery makes no sound.
+        if (!event.raised) app.getSystemService(NotificationManager::class.java).cancel(noticeId(event))
+        return
+    }
+    // One notification per target and kind: the recovery replaces the problem it ends.
+    notify(context, noticeId(event), event.name) { english -> describe(event, english) }
+}
+
+/** The single summary after quiet hours, only when something is still wrong. */
+internal fun postHeld(context: Context, alerts: ServerAlerts = ServerAlerts(context)) {
+    val held = alerts.takeHeld()
+    if (held.isEmpty()) return
+    notify(context, NOTICE_BASE + 0x10000, null) { english ->
+        (if (english) "Since quiet hours, not recovered: " else "Sejak jam tenang, belum pulih: ") +
+            held.take(5).joinToString("; ") { "${it.name}: ${describe(it, english)}" } + if (held.size > 5) " … (${held.size})" else ""
+    }
+}
+
+private fun noticeId(event: AlertEvent) = NOTICE_BASE + ((event.server + event.kind.name).hashCode() and 0xffff)
+
+private fun notify(context: Context, id: Int, title: String?, text: (english: Boolean) -> String) {
+    val app = context.applicationContext
     if (!SshNotifications.appAllowed(app)) return
     val localized = AppLanguage.context(app)
     val english = localized.resources.configuration.locales[0].language == "en"
@@ -185,10 +209,10 @@ internal fun postAlert(context: Context, event: AlertEvent) {
     val open = PendingIntent.getActivity(app, NOTICE_BASE, Intent(app, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-    // One notification per target and kind: the recovery replaces the problem it ends.
-    notices.notify(NOTICE_BASE + ((event.server + event.kind.name).hashCode() and 0xffff),
+    notices.notify(id,
         NotificationCompat.Builder(app, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_warning)
-            .setContentTitle(event.name).setContentText(describe(event, english)).setContentIntent(open)
+            .setContentTitle(title ?: if (english) "Server alerts" else "Peringatan server").setContentText(text(english))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text(english))).setContentIntent(open)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).build())
 }
 

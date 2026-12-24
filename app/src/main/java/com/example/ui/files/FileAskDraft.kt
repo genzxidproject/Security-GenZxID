@@ -24,7 +24,7 @@ private val secretInText = Regex(
     RegexOption.IGNORE_CASE
 )
 // Skip known binary formats before opening a stream. Unknown extensions still need strict UTF-8 validation.
-private val binaryExtensions = (
+internal val binaryExtensions = (
     "bin exe so dll class o wasm ico tif tiff raw dng mp4 mkv m4v mov avi webm flv wmv 3gp mpg mpeg m2ts " +
         "mp3 m4a wav flac ogg opus aac wma mid midi aiff pdf doc docx odt pages epub xls xlsx xlsm ods numbers " +
         "ppt pptx odp keynote zip rar tar gz tgz bz2 tbz2 xz txz zst 7z lz4 lz iso deb rpm jar war bak " +

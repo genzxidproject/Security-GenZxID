@@ -14,7 +14,7 @@ Sudah terpasang? Buka **Pengaturan → Pembaruan aplikasi → Cek pembaruan**. P
 
 - **Dasbor.** CPU, RAM, dan disk lewat SSH dengan histori lokal sampai 7 hari untuk semua server yang tersambung, ringkasan masalah aktif, container Docker, serta pemilih server dengan favorit dan grup Produksi/Staging.
 - **Terminal.** Sampai lima sesi SSH atau terminal HP, tmux, perintah tersimpan, dan pencarian.
-- **Berkas.** Jelajah, unggah, dan unduh lewat SFTP.
+- **Berkas.** Jelajah, unggah, dan unduh lewat SFTP, edit file teks kecil, dan ubah izin.
 - **Hermes.** Chat dengan provider AI pilihan Anda atau agen di server sendiri. Perintah selalu menunggu konfirmasi.
 - **Audit keamanan dan layanan.** Pemeriksaan SSH, firewall, port, dan pembaruan yang hanya membaca, serta status dan log [layanan systemd](docs/server-inspection.md).
 - **Peringatan dan monitoring.** Koneksi terputus, ambang CPU/RAM/disk, layanan berhenti, URL, sertifikat, dan status backup. [Agen server](docs/server-agent.md) opsional memantau saat aplikasi ditutup.

@@ -100,6 +100,36 @@ class HomeScreenTest {
         compose.runOnIdle { assertEquals("web", chosen) }
     }
 
+    @Test fun editorAsksBeforeDiscardingAndPermissionsShowTheirResult() {
+        val document = com.example.data.sftp.EditableText.decode("/etc/app.conf", "port=1\n".toByteArray())
+        val editor = androidx.compose.runtime.mutableStateOf<com.example.ui.files.TextEditor?>(com.example.ui.files.TextEditor("/etc/app.conf",
+            com.example.data.model.ServerConfig("web", 22, "me", "x"), document, document.text, busy = false))
+        val item = com.example.data.sftp.RemoteFileItem("run.sh", "/srv/run.sh", false, 10, "-rw-r--r--", 0)
+        var applied = 0
+        var saves = 0
+        compose.setContent {
+            MyApplicationTheme(darkTheme = true) {
+                val open = editor.value
+                if (open == null) com.example.ui.files.PermissionDialog(item, {}) { applied = it }
+                else com.example.ui.files.TextEditorDialog(open, { editor.value = open.copy(text = it) }, { saves++ }, { editor.value = null })
+            }
+        }
+        compose.onNodeWithTag("editor_save").assertIsNotEnabled()
+        compose.onNodeWithTag("editor_text").performTextReplacement("port=2\n")
+        captureDialog("text_editor", "text-editor")
+        compose.onNodeWithTag("editor_save").assertIsEnabled().performClick()
+        compose.runOnIdle { assertEquals(1, saves) }
+        compose.onNodeWithContentDescription("Tutup").performClick()
+        compose.onNodeWithTag("editor_discard").performClick()
+        compose.onNodeWithTag("text_editor").assertDoesNotExist()
+        compose.onNodeWithTag("permission_apply").assertIsNotEnabled()
+        compose.onNodeWithTag("permission_0_2").performClick()
+        compose.onNodeWithText("644 → 744").assertExists()
+        captureDialog("permission_dialog", "permissions")
+        compose.onNodeWithTag("permission_apply").performClick()
+        compose.runOnIdle { assertEquals("744", applied.toString(8)) }
+    }
+
     @Test fun auditReportAndServiceListShowWhatWasRead() {
         val findings = com.example.data.monitor.parseAudit("sshd permitrootlogin yes\nupdates 0 0\nlists 1\nroot root\naudit done")
         val units = com.example.data.monitor.parseServices("web.service loaded failed failed Web app\nssh.service loaded active running SSH\nold.service loaded inactive dead Old job")

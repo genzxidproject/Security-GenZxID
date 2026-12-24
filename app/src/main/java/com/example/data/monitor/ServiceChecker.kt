@@ -28,10 +28,10 @@ internal class ServiceChecker(
         if (url !in store.urls()) return@flatMap emptyList()
         val name = { url.toHttpUrlOrNull()?.let { it.host + it.encodedPath.trimEnd('/') } ?: url }
         listOfNotNull(
-            alerts.check(url, AlertKind.HTTP, !result.ok, result.code, ServerAlerts.REPEATS, name),
+            alerts.check(url, AlertKind.HTTP, !result.ok, result.code, ServerAlerts.REPEATS, name = name),
             // Without a handshake nothing is known about the certificate, so its state is left alone.
             result.certDaysLeft()?.let { days ->
-                alerts.check(url, AlertKind.SSL, days <= store.certWarnDays, days.toInt(), 1, name)
+                alerts.check(url, AlertKind.SSL, days <= store.certWarnDays, days.toInt(), 1, name = name)
             }
         )
     }
@@ -59,9 +59,9 @@ internal class ServiceChecker(
 
     internal fun record(server: String, result: BackupResult, name: () -> String): AlertEvent? = when (result.state) {
         BackupState.RUNNING -> null
-        BackupState.OK -> alerts.check(server, AlertKind.BACKUP, false, null, 1, name)
-        BackupState.FAILED, BackupState.STALE -> alerts.check(server, AlertKind.BACKUP, true, null, 1, name)
+        BackupState.OK -> alerts.check(server, AlertKind.BACKUP, false, null, 1, name = name)
+        BackupState.FAILED, BackupState.STALE -> alerts.check(server, AlertKind.BACKUP, true, null, 1, name = name)
         // One unreadable answer can be a file being replaced.
-        BackupState.UNREADABLE -> alerts.check(server, AlertKind.BACKUP, true, null, ServerAlerts.REPEATS, name)
+        BackupState.UNREADABLE -> alerts.check(server, AlertKind.BACKUP, true, null, ServerAlerts.REPEATS, name = name)
     }
 }

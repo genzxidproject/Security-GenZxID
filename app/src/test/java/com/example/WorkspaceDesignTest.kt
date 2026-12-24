@@ -641,6 +641,16 @@ class WorkspaceDesignTest {
         }
         compose.onNodeWithTag("alert_history").assertExists()
         capture("alerts")
+        compose.onNodeWithTag("quiet_on").assertDoesNotExist()
+        compose.onNodeWithTag("alerts_enabled").performScrollTo().performClick()
+        compose.onNodeWithTag("quiet_on").performScrollTo().assertIsOff().performClick()
+        compose.onNodeWithTag("quiet_from_23").performScrollTo().performClick()
+        compose.runOnIdle {
+            val alerts = com.example.data.alerts.ServerAlerts(context)
+            assertEquals(com.example.data.alerts.ServerAlerts.QuietHours(true, 23, 7), alerts.quietHours)
+            alerts.enabled = false
+        }
+        capture("alerts-quiet")
     }
 
     @Test fun serverInspectionPagesAskForAConnectionFirst() {

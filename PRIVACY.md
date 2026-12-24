@@ -80,7 +80,7 @@ Favorites and the Production or Staging group of each saved profile are stored o
 
 ## Server alerts
 
-Alerts are off by default. When on, the app watches its own open SSH sessions and reads CPU, RAM and disk usage from connected servers about every 30 seconds. The Dashboard lists problems that have not recovered. Up to 100 alerts (profile name, type, time and percentage) are stored on this device with a hash of the server address. The app sends them nowhere. The optional server agent in `agent/` runs on your own server and sends messages to Telegram with a token kept only there.
+Alerts are off by default. When on, the app watches its own open SSH sessions and reads CPU, RAM and disk usage from connected servers about every 30 seconds. The Dashboard lists problems that have not recovered. Up to 100 alerts (profile name, type, time and percentage) are stored on this device with a hash of the server address. Quiet hours and muted servers (as a hash) are stored here too. The app sends them nowhere. The optional server agent in `agent/` runs on your own server and sends messages to Telegram with a token kept only there.
 
 ## Service monitoring
 

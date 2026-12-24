@@ -9,6 +9,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.model.ServerConfig
 import com.example.data.sftp.RemoteFileItem
 import com.example.data.sftp.SftpManager
+import com.example.data.sftp.changeAccess
+import com.example.data.sftp.openText
+import com.example.data.sftp.saveText
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.example.data.sftp.DownloadDestination
 import com.example.data.sftp.DownloadedDocument
 import com.example.data.transfer.DownloadNotifications
@@ -324,6 +329,57 @@ class FilesViewModel(
             }
         }
     }
+
+    /** In the view model so rotating the phone or locking the app does not lose what was typed. */
+    internal var editor by androidx.compose.runtime.mutableStateOf<TextEditor?>(null)
+        private set
+
+    internal fun openEditor(item: RemoteFileItem, config: ServerConfig) {
+        if (editor != null || !config.isSshConfigured || !item.canEditText()) return
+        val opened = TextEditor(item.path, config)
+        editor = opened
+        viewModelScope.launch {
+            val result = attempt { com.example.data.sftp.withSftp(config) { openText(item.path) } }
+            if (editor !== opened) return@launch // Closed in the meantime.
+            editor = result.fold({ opened.copy(document = it, text = it.text, busy = false) },
+                { opened.copy(busy = false, issue = it.editIssue()) })
+        }
+    }
+
+    internal fun editText(text: String) {
+        val current = editor ?: return
+        if (current.document != null && !current.busy) editor = current.copy(text = text, saved = false)
+    }
+
+    internal fun saveEditor() {
+        val current = editor ?: return
+        val document = current.document ?: return
+        if (current.busy || !current.changed) return
+        val saving = current.copy(busy = true, issue = null)
+        editor = saving
+        viewModelScope.launch {
+            val result = attempt { com.example.data.sftp.withSftp(current.config) { saveText(document, current.text) } }
+            editor = result.fold({ saving.copy(document = it, text = it.text, busy = false, saved = true) },
+                { saving.copy(busy = false, issue = it.editIssue()) })
+            if (result.isSuccess) refreshAfterMutation(_uiState.value.currentPath, current.config)
+        }
+    }
+
+    internal fun closeEditor() { editor = null }
+
+    internal fun setPermissions(item: RemoteFileItem, mode: Int, config: ServerConfig, onIssue: (com.example.data.sftp.EditIssue) -> Unit) {
+        if (!config.isSshConfigured) return
+        viewModelScope.launch {
+            val result = attempt { com.example.data.sftp.withSftp(config) { changeAccess(item.path, mode) } }
+            result.onFailure { onIssue(it.editIssue()) }
+            refreshAfterMutation(_uiState.value.currentPath, config)
+        }
+    }
+
+    private suspend fun <T> attempt(block: suspend () -> T): Result<T> = try { Result.success(block()) }
+        catch (cancel: CancellationException) { throw cancel } catch (error: Exception) { Result.failure(error) }
+
+    private fun Throwable.editIssue() = (this as? com.example.data.sftp.EditException)?.issue ?: com.example.data.sftp.EditIssue.FAILED
 
     fun deleteItem(item: RemoteFileItem, config: ServerConfig) {
         deleteItems(listOf(item), config)

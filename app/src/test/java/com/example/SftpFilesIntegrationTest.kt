@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.model.ServerConfig
 import com.example.data.security.SshTrust
-import com.example.data.sftp.SftpManager
+import com.example.data.sftp.*
 import kotlinx.coroutines.*
 import org.apache.sshd.common.file.virtualfs.VirtualFileSystemFactory
 import org.apache.sshd.server.SshServer
@@ -117,6 +117,69 @@ class SftpFilesIntegrationTest {
             assertTrue(listing.any { it.name == "docs" })
             val explicitListing = manager.listFiles(home, config).getOrThrow()
             assertEquals(listing.map { it.path }.toSet(), explicitListing.map { it.path }.toSet())
+        } finally {
+            manager.close()
+            trust.cancel()
+            scope.cancel()
+            server.stop(true)
+        }
+    }
+
+    @Test fun editingKeepsAccessBitsAndNeverOverwritesSomeoneElsesChange() = runBlocking {
+        val root = temp.newFolder("edit-test")
+        fun file(name: String) = File(root, name)
+        fun access(name: String) = java.nio.file.attribute.PosixFilePermissions.toString(java.nio.file.Files.getPosixFilePermissions(file(name).toPath()))
+        file("app*.conf").writeText("port=1\r\nhost=a\r\n")
+        file("app-other.conf").writeText("must survive")
+        java.nio.file.Files.setPosixFilePermissions(file("app*.conf").toPath(), java.nio.file.attribute.PosixFilePermissions.fromString("rw-r-----"))
+        file("image.bin").writeBytes(byteArrayOf(0, 1, 2))
+        file("big.txt").writeBytes(ByteArray(EditableText.MAX_BYTES.toInt() + 1) { 'a'.code.toByte() })
+        java.nio.file.Files.createSymbolicLink(file("link.conf").toPath(), java.nio.file.Paths.get("app-other.conf"))
+        SshTrust.initialize(ApplicationProvider.getApplicationContext<Context>())
+        val server = SshServer.setUpDefaultServer().apply {
+            host = "127.0.0.1"
+            port = 0
+            keyPairProvider = SimpleGeneratorHostKeyProvider(temp.newFile("host-key3").toPath()).apply { algorithm = "RSA"; keySize = 2048 }
+            fileSystemFactory = VirtualFileSystemFactory(root.toPath())
+            subsystemFactories = listOf(SftpSubsystemFactory.Builder().build())
+            setPasswordAuthenticator { user, password, _ -> user == "test" && password == "pass" }
+            start()
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val trust = scope.launch { SshTrust.pending.collect { it?.answer?.complete(true) } }
+        val config = ServerConfig("127.0.0.1", server.port, "test", "pass")
+        val manager = SftpManager()
+        suspend fun issue(block: suspend com.jcraft.jsch.ChannelSftp.() -> Unit) =
+            (runCatching { manager.use(config, block) }.exceptionOrNull() as? EditException)?.issue
+        try {
+            val opened = manager.use(config) { openText("/app*.conf") }
+            assertEquals("port=1\nhost=a\n", opened.text)
+            val saved = manager.use(config) { saveText(opened, "port=2\nhost=a\n") }
+            assertEquals("port=2\r\nhost=a\r\n", file("app*.conf").readText())
+            assertEquals("rw-r-----", access("app*.conf"))
+            assertEquals("must survive", file("app-other.conf").readText())
+            // The returned document can be saved again; the first one is out of date.
+            manager.use(config) { saveText(saved, "port=3\n") }
+            assertEquals(EditIssue.CHANGED, issue { saveText(saved, "port=4\n") })
+            assertEquals("port=3\r\n", file("app*.conf").readText())
+            file("app*.conf").delete()
+            assertEquals(EditIssue.MISSING, issue { saveText(saved, "port=5\n") })
+
+            assertEquals(EditIssue.NOT_TEXT, issue { openText("/image.bin") })
+            assertEquals(EditIssue.TOO_LARGE, issue { openText("/big.txt") })
+            assertEquals(EditIssue.NOT_REGULAR, issue { openText("/link.conf") })
+            assertEquals(EditIssue.NOT_REGULAR, issue { changeAccess("/link.conf", 0) })
+            manager.use(config) { changeAccess("/app-other.conf", 0x180) }
+            assertEquals("rw-------", access("app-other.conf"))
+            assertFalse("no temporary file is left", root.listFiles()!!.any { it.name.endsWith(".part") })
+
+            // Creating and renaming never replace an existing file.
+            assertTrue(manager.createTextFile("/", "app-other.conf", "", config).isFailure)
+            assertTrue(manager.rename("/image.bin", "app-other.conf", config).isFailure)
+            assertEquals("must survive", file("app-other.conf").readText())
+            assertTrue(manager.rename("/image.bin", "new.bin", config).isSuccess)
+            assertTrue(manager.createTextFile("/", "new.txt", "hi", config).isSuccess)
+            assertEquals("hi", file("new.txt").readText())
         } finally {
             manager.close()
             trust.cancel()

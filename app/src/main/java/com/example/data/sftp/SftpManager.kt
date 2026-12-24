@@ -150,6 +150,18 @@ services:
         }
     }
 
+    internal suspend fun <T> use(config: ServerConfig, block: suspend ChannelSftp.() -> T): T =
+        withContext(Dispatchers.IO) { block(getConnectedSftp(config)) }
+
+    /** Neither writing nor renaming may replace something that is already there. */
+    private fun ChannelSftp.requireFree(path: String) {
+        try { lstat(literalPath(path)) } catch (error: SftpException) {
+            if (error.id == ChannelSftp.SSH_FX_NO_SUCH_FILE) return
+            throw error
+        }
+        throw java.io.IOException("Nama itu sudah dipakai di folder ini.")
+    }
+
     suspend fun resolveHome(config: ServerConfig, useSandbox: Boolean = false): String = withContext(Dispatchers.IO) {
         if (useSandbox || !config.isSshConfigured) return@withContext "/home/admin"
         val sftp = getConnectedSftp(config)
@@ -371,9 +383,10 @@ services:
 
         try {
             val sftp = getConnectedSftp(config)
+            sftp.requireFree(targetPath)
             val bytes = content.toByteArray(Charsets.UTF_8)
             ByteArrayInputStream(bytes).use { inStream ->
-                sftp.put(inStream, targetPath)
+                sftp.put(inStream, literalPath(targetPath))
             }
             Result.success(Unit)
         } catch (e: Exception) {
@@ -443,7 +456,8 @@ services:
 
         try {
             val sftp = getConnectedSftp(config)
-            sftp.rename(oldPath, newPath)
+            sftp.requireFree(newPath)
+            sftp.rename(literalPath(oldPath), literalPath(newPath))
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
