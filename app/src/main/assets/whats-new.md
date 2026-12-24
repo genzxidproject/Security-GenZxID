@@ -1,27 +1,25 @@
-<!-- hermes-version-code: 12 -->
+<!-- hermes-version-code: 13 -->
 
 ### Fitur baru
-- Riwayat versi di Pengaturan, lengkap dengan tanggal dan daftar perubahan.
-- Pilihan kanal pembaruan Beta atau Stable.
-- Grafik CPU dan RAM di Dasbor dari sampel yang diukur selama SSH terhubung.
+- Tidak ada fitur baru. Beta ini untuk menguji pembaruan dari dalam aplikasi.
 
 ### Perbaikan
-- Pembaruan aplikasi kini diambil dari GitHub Releases Security GenZxID.
-- Kartu Docker lebih ringkas.
+- Warna grafik CPU dan RAM tetap berbeda pada mode terang.
+- Rilis diuji dengan upgrade dari Beta 12, termasuk profil SSH dan pengaturan yang tersimpan.
 
 ### Perubahan UI
-- Tampilan Obsidian Glass pada mode gelap: navy, cyan mint, dan kartu kaca.
-- Ikon garis cyan pada lima tab serta nama dan logo Security GenZxID.
+- Mode terang memakai warna baru dengan kontras lebih baik.
+- Aksen biru dan garis tepi teal yang selaras dengan Obsidian Glass.
+- Bilah tab mode terang memakai warna yang lebih lembut.
 
 ### New features
-- Version history in Settings, with dates and change lists.
-- Choose the Beta or Stable update channel.
-- CPU and RAM chart on the Dashboard from samples measured while SSH is connected.
+- No new features. This beta is for testing updates from inside the app.
 
 ### Fixes
-- App updates now come from Security GenZxID on GitHub Releases.
-- A more compact Docker card.
+- CPU and RAM chart colors stay distinct in light mode.
+- The release is tested by upgrading from Beta 12, including the saved SSH profile and settings.
 
 ### UI changes
-- Obsidian Glass appearance in dark mode: navy, mint cyan and glass cards.
-- Cyan line icons on all five tabs, with the Security GenZxID name and logo.
+- Light mode uses new, higher-contrast colors.
+- Blue accent and teal borders that match Obsidian Glass.
+- Softer tab bar colors in light mode.

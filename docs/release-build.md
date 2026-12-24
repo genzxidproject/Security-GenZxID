@@ -37,7 +37,9 @@ Stable: after all planned features and device testing are done, set `release/cha
 
 The application ID stays `com.aistudio.homeserver.thns`. Each release must carry the same
 signing certificate as the previous one; the workflow checks this before publishing, and
-installs the new APK over the previous one on an emulator.
+upgrades the previous release on an emulator: it saves an SSH profile and the dark theme in the
+old version, installs the new APK over it, and checks that both are still there. The expected
+certificate is pinned in `release/signing-cert.sha256`.
 
 Debug builds use the separate ID `…thns.preview` and install alongside the signed app. To move
 data from a preview install, export a profile backup there and import it in the signed app.

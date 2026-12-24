@@ -2,6 +2,7 @@ package com.example.ui.home
 
 import com.example.ui.components.*
 import androidx.compose.ui.graphics.Color
+import com.example.ui.theme.CpuAccent
 import com.example.ui.theme.MemoryAccent
 import com.example.ui.theme.glassBorder
 import com.example.ui.theme.obsidianBackdrop
@@ -131,7 +132,7 @@ internal fun ServerOverview(metrics: ServerMetrics?, updated: Long, failed: Bool
         val disk = metrics?.root
         val dayText = tr("$days hari", if (days == 1L) "1 day" else "$days days")
         val uptime = if (days > 0) dayText else seconds?.let { tr("${it / 3600} jam", "${it / 3600} h") } ?: "—"
-        val cpuColor = colors.tertiary
+        val cpuColor = CpuAccent
         val ramColor = MemoryAccent
         TilePair(first = {
             MetricTile(Icons.Outlined.Memory, "CPU", percent(metrics?.cpu), tr("Penggunaan CPU", "CPU usage"), "home_cpu",
@@ -176,7 +177,7 @@ internal fun ServerOverview(metrics: ServerMetrics?, updated: Long, failed: Bool
                         } else if (capacity != null) {
                             Row(Modifier.fillMaxWidth().background(colors.background, FieldShape).padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                                Meter(capacity.fraction, large = true, color = if (label == "RAM") MemoryAccent else colors.tertiary)
+                                Meter(capacity.fraction, large = true, color = if (label == "RAM") MemoryAccent else CpuAccent)
                                 Column(Modifier.weight(1f)) {
                                     Text(percent(capacity.fraction), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                                     Text(tr("Terpakai dari ", "Used out of ") + amount(capacity.totalKiB),
@@ -236,7 +237,7 @@ internal fun MetricTile(icon: ImageVector, title: String, value: String, caption
 }
 
 @Composable
-private fun Meter(fraction: Float?, large: Boolean = false, color: Color = MaterialTheme.colorScheme.tertiary) {
+private fun Meter(fraction: Float?, large: Boolean = false, color: Color = CpuAccent) {
     if (fraction == null) return
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     Canvas(Modifier.size(if (large) 70.dp else 29.dp)) {

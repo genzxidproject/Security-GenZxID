@@ -89,6 +89,8 @@ jobs:
           if grep -q 'application-debuggable' "$RUNNER_TEMP/badging.txt"; then echo 'APK is debuggable.' >&2; exit 1; fi
           CERT=$(certificate "$APK")
           test -n "$CERT"
+          PINNED=$(cat release/signing-cert.sha256)
+          test "$CERT" = "$PINNED" || { echo "Signing certificate $CERT is not the pinned $PINNED." >&2; exit 1; }
           # Android only updates an app signed with the same key as the installed one.
           if [ -n "$PREVIOUS_TAG" ]; then
             gh release download "$PREVIOUS_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Security-GenZxID-v*.apk' --dir previous-apk
@@ -113,7 +115,7 @@ jobs:
     needs: sign
     if: needs.sign.outputs.publish == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
@@ -133,7 +135,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Install, upgrade and start on Android
         uses: reactivecircus/android-emulator-runner@v2
-        timeout-minutes: 12
+        timeout-minutes: 22
         with:
           api-level: 34
           target: google_apis
@@ -142,7 +144,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 180
           script: |
-            if ls previous-apk/*.apk >/dev/null 2>&1; then adb -e install previous-apk/*.apk && adb -e install -r release-assets/*.apk; fi
+            if ls previous-apk/*.apk >/dev/null 2>&1; then python3 scripts/upgrade_android.py previous-apk/*.apk release-assets/*.apk --output startup-report/upgrade; adb -e uninstall com.aistudio.homeserver.thns; fi
             python3 scripts/smoke_android_startup.py release-assets/*.apk --output startup-report
       - uses: actions/upload-artifact@v4
         if: always()
