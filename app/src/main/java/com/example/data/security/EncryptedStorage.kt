@@ -287,6 +287,7 @@ class EncryptedStorage(context: Context) {
     fun deleteProfile(profileId: String) {
         com.example.data.codex.CodexAuthStore(appContext, this).clearProfile(profileId)
         AgentKind.entries.forEach { clearAgent(profileId, it) }
+        com.example.data.fleet.ServerLabels(appContext).remove(profileId)
         val currentProfiles = loadProfiles().filter { it.id != profileId }
         saveProfileIds(currentProfiles.map { it.id })
         if (getActiveProfileId() == profileId && currentProfiles.isNotEmpty()) {

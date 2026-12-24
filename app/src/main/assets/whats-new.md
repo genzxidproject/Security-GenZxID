@@ -1,25 +1,25 @@
-<!-- hermes-version-code: 14 -->
+<!-- hermes-version-code: 15 -->
 
 ### Fitur baru
-- Histori CPU, RAM, dan disk dari SSH, tersimpan di perangkat.
-- Rentang grafik 1 jam, 24 jam, dan 7 hari.
-- Hapus histori untuk satu server atau semua server.
+- Daftar semua server dari profil SSH tersimpan, dibuka dari Dasbor.
+- Pencarian nama atau host, favorit, serta grup Produksi dan Staging.
+- Status koneksi dan waktu metrik terakhir tiap server.
 
 ### Perbaikan
-- Grafik tidak hilang lagi saat berpindah koneksi atau aplikasi dibuka ulang.
-- Data disimpan maksimal 7 hari dan tidak ikut cadangan Android.
+- Berpindah server tidak memutus sesi SSH yang sedang berjalan.
+- Favorit dan grup ikut terhapus saat profilnya dihapus.
 
 ### Perubahan UI
-- Grafik Dasbor menampilkan garis disk, dan tetap bisa dibaca saat SSH terputus.
+- Baris pemilih server dengan titik status di bagian atas Dasbor.
 
 ### New features
-- CPU, RAM and disk history from SSH, stored on the device.
-- Chart ranges of 1 hour, 24 hours and 7 days.
-- Delete history for one server or all servers.
+- A list of all servers from your saved SSH profiles, opened from the Dashboard.
+- Search by name or host, favorites, and Production and Staging groups.
+- Connection status and time of the last stored metrics for each server.
 
 ### Fixes
-- The chart is no longer lost when the connection changes or the app is reopened.
-- Data is kept for at most 7 days and left out of Android backups.
+- Switching servers does not disconnect running SSH sessions.
+- Favorite and group are removed when their profile is deleted.
 
 ### UI changes
-- The Dashboard chart adds a disk line and stays readable while SSH is disconnected.
+- A server switcher row with a status dot at the top of the Dashboard.

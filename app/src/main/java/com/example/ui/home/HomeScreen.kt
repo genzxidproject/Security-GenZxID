@@ -38,7 +38,9 @@ import com.example.ui.theme.MemoryAccent
 import com.example.ui.theme.CpuAccent
 import com.example.data.metrics.MetricSample
 import com.example.data.metrics.MetricHistoryStore
+import com.example.data.fleet.serverId
 import com.example.data.metrics.HistoryRange
+import com.example.data.model.ConnectionProfile
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -49,7 +51,8 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun HomeScreen(
     manager: SshTerminalManager, config: ServerConfig, vault: EncryptedStorage, active: Boolean,
-    onSettings: () -> Unit, onTerminal: (CustomSnippet?) -> Unit
+    onSettings: () -> Unit, onTerminal: (CustomSnippet?) -> Unit,
+    onSelectProfile: ((ConnectionProfile) -> Unit)? = null
 ) {
     val session by manager.activeSession.collectAsState()
     val connection by session.connectionState.collectAsState()
@@ -66,7 +69,7 @@ internal fun HomeScreen(
     val appContext = LocalContext.current.applicationContext
     val store = remember(appContext) { MetricHistoryStore(appContext) }
     DisposableEffect(store) { onDispose { store.close() } }
-    val server = "${target.sshUser}@${target.sshHost}:${target.sshPort}"
+    val server = target.serverId
     var range by rememberSaveable { mutableStateOf(HistoryRange.HOUR) }
     var stored by remember { mutableIntStateOf(0) }  // bumped after every write or delete
     var view by remember(server) { mutableStateOf(HistoryView()) }
@@ -125,6 +128,7 @@ internal fun HomeScreen(
     val host = if (local) tr("Terminal HP", "Device terminal") else if (target.isSshConfigured)
         "${target.sshUser}@${target.sshHost}:${target.sshPort}" else tr("Belum ada host", "No host configured")
     HomeLayout(host, onSettings, if (connected) ({ refresh++ }) else null, loading) {
+        if (onSelectProfile != null) ServerSwitcher(manager, vault, store, target, onSelectProfile)
         if (connected) {
             ServerOverview(metrics, updated, failed, onRefresh = { refresh++ }, onTerminal = { onTerminal(null) }, history = view.samples, chart = chart) {
                 key(session, connection, target) { DockerPanel(session, refresh, active) }

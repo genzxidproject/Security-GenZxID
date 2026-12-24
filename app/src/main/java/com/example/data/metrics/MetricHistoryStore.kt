@@ -76,6 +76,10 @@ internal class MetricHistoryStore(context: Context) :
         }
     }
 
+    fun lastReading(server: String): Long? =
+        readableDatabase.rawQuery("SELECT MAX(time) FROM samples WHERE server = ?", arrayOf(key(server)))
+            .use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null }
+
     fun hasHistory(server: String): Boolean =
         readableDatabase.rawQuery("SELECT 1 FROM samples WHERE server = ? LIMIT 1", arrayOf(key(server))).use { it.moveToFirst() }
 

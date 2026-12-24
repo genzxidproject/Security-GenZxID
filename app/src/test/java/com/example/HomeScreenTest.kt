@@ -76,6 +76,30 @@ class HomeScreenTest {
         header.assertDoesNotExist()
     }
 
+    @Test fun serverListSearchesFiltersAndNeverClaimsAnUnconnectedServer() {
+        fun server(id: String, name: String, group: com.example.data.fleet.ServerGroup) = com.example.data.fleet.FleetServer(
+            com.example.data.model.ConnectionProfile(id, name, ServerConfig(sshHost = "$id.example.org", sshUser = "root", sshPassword = "x")),
+            false, group, com.example.data.fleet.FleetStatus.DISCONNECTED, null, false)
+        var chosen: String? = null
+        compose.setContent {
+            MyApplicationTheme(darkTheme = true) {
+                com.example.ui.home.ServerFleetList(listOf(server("web", "Web utama", com.example.data.fleet.ServerGroup.PRODUCTION),
+                    server("uji", "Server uji", com.example.data.fleet.ServerGroup.STAGING)),
+                    {}, { chosen = it.profile.id }, {}, { _, _ -> })
+            }
+        }
+        compose.onNodeWithText("2 profil · 0 tersambung").assertIsDisplayed()
+        compose.onNodeWithText("Tersambung", substring = false).assertDoesNotExist()
+        capture("server-fleet")
+        compose.onNodeWithTag("fleet_filter_staging").performClick()
+        compose.onNodeWithTag("fleet_server_web").assertDoesNotExist()
+        compose.onNodeWithTag("fleet_filter_all").performClick()
+        compose.onNodeWithTag("fleet_search").performTextInput("web")
+        compose.onNodeWithTag("fleet_server_uji").assertDoesNotExist()
+        compose.onNodeWithText("Web utama").performClick()
+        compose.runOnIdle { assertEquals("web", chosen) }
+    }
+
     @Test fun chartNeverBridgesMissingOrUnmeasuredReadings() {
         fun at(second: Long, cpu: Float?) = com.example.data.metrics.MetricSample(second * 1000, cpu, null)
         val runs = com.example.ui.home.sampleRuns(listOf(at(0, .1f), at(10, .2f), at(20, null), at(30, .3f), at(300, .4f))) { it.cpu }

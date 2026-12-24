@@ -491,7 +491,12 @@ fun MainContentScreen(returnToChat: Boolean = false, onChatVisible: (Boolean) ->
                 .navigationContentPadding(navigationHeight, WindowInsets.ime)) {
                 HomeScreen(terminalManager, serverConfig, encryptedStorage, selectedTab == AppTab.HOME,
                     onSettings = { openSettingsDetail("connection") },
-                    onTerminal = { command -> commandToReview = command; openTerminal++; selectedTab = AppTab.TERMINAL })
+                    onTerminal = { command -> commandToReview = command; openTerminal++; selectedTab = AppTab.TERMINAL },
+                    onSelectProfile = { profile ->
+                        encryptedStorage.setActiveProfileId(profile.id)
+                        serverConfig = profile.config
+                        profileRevision++
+                    })
             }
             // Keep Terminal alive: SSH session, PTY buffer, and scroll NEVER disconnect on tab change
             CompanionPage(navigationAnimations && selectedTab == AppTab.TERMINAL,

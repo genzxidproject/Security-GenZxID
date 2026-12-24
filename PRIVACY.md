@@ -74,6 +74,10 @@ For each successful reply, a private local database records the time, service, a
 
 While the Dashboard is open and SSH is connected, the CPU, RAM and disk percentages read from the server are stored in a database on this device. The server is identified by a hash of its user, host and port. Readings older than 7 days are removed while the Dashboard is in use, and the database is capped at 130,000 readings. It is excluded from Android backup and device transfer and is not sent anywhere. **Delete history** under the Dashboard chart removes it for one server or for all servers.
 
+## Server list
+
+Favorites and the Production or Staging group of each saved profile are stored on this device. The list does not contact servers: status comes from SSH sessions that are already open.
+
 ## App updates
 
 A manual check contacts the public GitHub Releases API. If you enable automatic checks, Android schedules the same request approximately every 12 hours when online. GitHub and its download infrastructure can see the device's public IP and ordinary HTTP metadata. These requests do not include your server configuration, AI credentials or chat history. Release metadata and notification preferences are stored locally. You can turn off periodic checks in Settings → App updates.
