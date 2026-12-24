@@ -5,7 +5,7 @@ import com.example.data.alerts.AlertEvent
 import com.example.data.alerts.AlertKind
 import com.example.data.alerts.ServerAlerts
 import com.example.data.fleet.serverId
-import com.example.data.security.ConnectionProfile
+import com.example.data.model.ConnectionProfile
 import com.example.data.security.EncryptedStorage
 import com.example.data.ssh.SshTerminalManager
 import com.example.data.ssh.TerminalConnectionState

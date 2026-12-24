@@ -15,7 +15,7 @@ import com.example.data.alerts.ServerAlerts
 import com.example.data.alerts.postAlert
 import com.example.data.fleet.serverId
 import com.example.data.monitor.*
-import com.example.data.security.ConnectionProfile
+import com.example.data.model.ConnectionProfile
 import com.example.data.security.EncryptedStorage
 import com.example.data.ssh.SshSessionHost
 import com.example.ui.components.*
