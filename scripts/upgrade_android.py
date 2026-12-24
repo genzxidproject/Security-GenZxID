@@ -59,6 +59,8 @@ class Screen:
             start, end = (1500, 800) if attempt < 6 else (800, 1500)
             smoke.adb('shell', 'input', 'swipe', '500', str(start), '500', str(end), '300')
             time.sleep(1)
+        shown = [n.get('text') or n.get('content-desc') for n in self.nodes()]
+        print('Visible on screen:', [text for text in shown if text])
         raise RuntimeError('Not found on screen: ' + what)
 
     def tap_text(self, *labels, lowest=False):

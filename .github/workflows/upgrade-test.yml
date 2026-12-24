@@ -1,0 +1,49 @@
+name: Test upgrade between releases
+
+# Installs the second newest published release, then upgrades it to the newest.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feature/**']
+    paths: [scripts/upgrade_android.py, .github/workflows/upgrade-test.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download the two newest releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mapfile -t tags < <(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=2" --jq '.[].tag_name')
+          gh release download "${tags[1]}" --repo "$GITHUB_REPOSITORY" --pattern 'Security-GenZxID-v*.apk' --dir old-apk
+          gh release download "${tags[0]}" --repo "$GITHUB_REPOSITORY" --pattern 'Security-GenZxID-v*.apk' --dir new-apk
+          echo "Upgrading ${tags[1]} to ${tags[0]}"
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 22
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disk-size: 2048M
+          disable-animations: true
+          emulator-boot-timeout: 180
+          script: python3 scripts/upgrade_android.py old-apk/*.apk new-apk/*.apk --output upgrade-report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-genzxid-upgrade-report
+          path: upgrade-report/
+          if-no-files-found: ignore
+          retention-days: 7

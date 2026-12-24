@@ -144,7 +144,8 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 180
           script: |
-            if ls previous-apk/*.apk >/dev/null 2>&1; then python3 scripts/upgrade_android.py previous-apk/*.apk release-assets/*.apk --output startup-report/upgrade; adb -e uninstall com.aistudio.homeserver.thns; fi
+            # Each line is its own shell: chain with && so a failed upgrade test fails the job.
+            if ls previous-apk/*.apk >/dev/null 2>&1; then python3 scripts/upgrade_android.py previous-apk/*.apk release-assets/*.apk --output startup-report/upgrade && adb -e uninstall com.aistudio.homeserver.thns; fi
             python3 scripts/smoke_android_startup.py release-assets/*.apk --output startup-report
       - uses: actions/upload-artifact@v4
         if: always()
