@@ -45,7 +45,7 @@ class ServerFleetTest {
     @Test fun searchAndGroupsPutFavoritesFirst() {
         val all = listOf(server("a", "Web", group = ServerGroup.PRODUCTION), server("b", "Database", favorite = true),
             server("c", "Uji", group = ServerGroup.STAGING))
-        fun ids(query: String, filter: FleetFilter) = filterFleet(all, query, filter).map { it."fleet_test" }
+        fun ids(query: String, filter: FleetFilter) = filterFleet(all, query, filter).map { it.profile.id }
         assertEquals(listOf("b", "a", "c"), ids("", FleetFilter.ALL))
         assertEquals(listOf("b"), ids("", FleetFilter.FAVORITE))
         assertEquals(listOf("a"), ids("", FleetFilter.PRODUCTION))
