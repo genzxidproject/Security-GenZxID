@@ -166,6 +166,8 @@ tasks.withType<Test>().configureEach {
   if (System.getenv("GITHUB_ACTIONS") == "true") {
     systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
   }
+  // The job log is often all there is to diagnose a failure on a runner.
+  testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
   javaLauncher.set(testJavaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
 }
 

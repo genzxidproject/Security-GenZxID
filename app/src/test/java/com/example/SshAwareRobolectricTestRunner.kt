@@ -9,5 +9,7 @@ class SshAwareRobolectricTestRunner(testClass: Class<*>) : RobolectricTestRunner
     override fun createClassLoaderConfig(method: FrameworkMethod): InstrumentationConfiguration =
         InstrumentationConfiguration.Builder(super.createClassLoaderConfig(method))
             .doNotAcquirePackage("org.apache.sshd.")
+            // The server's Ed25519 provider must come from the same loader as the server.
+            .doNotAcquirePackage("net.i2p.crypto.")
             .build()
 }

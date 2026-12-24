@@ -55,6 +55,7 @@ class SshKeyLoginTest {
         val created = SshKeys.generate()
         val rsa = protectedRsa()
         val allowed = setOf(info(created).fingerprint, info(rsa, "phrase").fingerprint)
+        val offered = java.util.concurrent.CopyOnWriteArrayList<String>()
         val server = SshServer.setUpDefaultServer().apply {
             host = "127.0.0.1"
             port = 0
@@ -62,7 +63,11 @@ class SshKeyLoginTest {
             fileSystemFactory = VirtualFileSystemFactory(root.toPath())
             subsystemFactories = listOf(SftpSubsystemFactory.Builder().build())
             passwordAuthenticator = null
-            setPublickeyAuthenticator { user, key, _ -> user == "test" && KeyUtils.getFingerPrint(BuiltinDigests.sha256, key) in allowed }
+            setPublickeyAuthenticator { user, key, _ ->
+                val print = KeyUtils.getFingerPrint(BuiltinDigests.sha256, key)
+                offered += "${KeyUtils.getKeyType(key)} $print"
+                user == "test" && print in allowed
+            }
             start()
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -74,8 +79,10 @@ class SshKeyLoginTest {
         try {
             val base = ServerConfig("127.0.0.1", server.port, "test")
             assertFalse(base.isSshConfigured)
-            assertEquals(listOf("hello.txt"), names(base.copy(sshPrivateKey = created)).getOrThrow())
-            assertEquals(listOf("hello.txt"), names(base.copy(sshPrivateKey = rsa, sshKeyPassphrase = "phrase")).getOrThrow())
+            val logins = mapOf("created" to names(base.copy(sshPrivateKey = created)),
+                "rsa" to names(base.copy(sshPrivateKey = rsa, sshKeyPassphrase = "phrase")))
+            for ((kind, result) in logins) assertEquals("$kind: ${result.exceptionOrNull()} allowed=$allowed offered=$offered",
+                listOf("hello.txt"), result.getOrNull())
             assertTrue(names(base.copy(sshPrivateKey = SshKeys.generate())).isFailure)
             assertTrue(names(base.copy(sshPassword = "password")).isFailure)
 
