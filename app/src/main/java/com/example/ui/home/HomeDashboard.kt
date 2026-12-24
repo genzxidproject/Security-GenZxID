@@ -1,5 +1,6 @@
 package com.example.ui.home
 
+import com.example.data.metrics.MetricSample
 import com.example.ui.components.*
 import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.CpuAccent
@@ -98,7 +99,8 @@ internal fun ConnectionHero(title: String, detail: String, action: String, conne
 
 @Composable
 internal fun ServerOverview(metrics: ServerMetrics?, updated: Long, failed: Boolean, onRefresh: () -> Unit,
-                            onTerminal: () -> Unit, history: List<MetricSample>? = null, docker: @Composable () -> Unit) {
+                            onTerminal: () -> Unit, history: List<MetricSample>? = null,
+                            chart: HistoryControls = HistoryControls(), docker: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().testTag("server_overview"), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(23.dp), color = colors.primaryContainer,
@@ -136,12 +138,12 @@ internal fun ServerOverview(metrics: ServerMetrics?, updated: Long, failed: Bool
         val ramColor = MemoryAccent
         TilePair(first = {
             MetricTile(Icons.Outlined.Memory, "CPU", percent(metrics?.cpu), tr("Penggunaan CPU", "CPU usage"), "home_cpu",
-                null, cpuColor) { Sparkline(history.orEmpty(), cpuColor) { it.cpu } }
+                null, cpuColor) { Sparkline(history.orEmpty(), cpuColor, chart.range.bucket * 3 / 2) { it.cpu } }
         }, second = {
             MetricTile(Icons.Outlined.DeveloperBoard, "RAM", percent(ram?.fraction), capacityText(ram), "home_ram",
-                if (ram != null) ({ details = "RAM" }) else null, ramColor) { Sparkline(history.orEmpty(), ramColor) { it.memory } }
+                if (ram != null) ({ details = "RAM" }) else null, ramColor) { Sparkline(history.orEmpty(), ramColor, chart.range.bucket * 3 / 2) { it.memory } }
         })
-        if (history != null) UsageChart(history, cpuColor, ramColor)
+        if (history != null) UsageChart(history, cpuColor, ramColor, colors.primary, chart)
         TilePair(first = {
             MetricTile(Icons.Outlined.Storage, "Disk /", percent(disk?.fraction), capacityText(disk), "home_disk",
                 if (disk != null) ({ details = "Disk /" }) else null) { Meter(disk?.fraction) }

@@ -27,6 +27,9 @@ class ReleaseMetadataTest(unittest.TestCase):
         releases = [released(10, 'v1.5.0-beta.10'), released(11, 'v1.5.0-beta.11'), released(30, 'x', draft=True)]
         self.assertEqual('v1.5.0-beta.11', plan(GRADLE, NOTES, 'beta', releases)['previous_tag'])
 
+    def test_older_branch_publishes_nothing(self):
+        self.assertEqual('false', plan(GRADLE, NOTES, 'beta', [released(13, 'v1.7.0-beta.13')])['publish'])
+
     def test_stable_has_its_own_tag(self):
         result = plan(GRADLE, NOTES, 'stable', [])
         self.assertEqual(('v1.6.0', 'false'), (result['tag'], result['prerelease']))
@@ -35,8 +38,7 @@ class ReleaseMetadataTest(unittest.TestCase):
         for gradle, notes, channel, releases in (
                 (GRADLE, NOTES.replace(': 12', ': 11'), 'beta', []),
                 (GRADLE, NOTES.replace('### Fixes\n- item\n', ''), 'beta', []),
-                (GRADLE, NOTES, 'nightly', []),
-                (GRADLE, NOTES, 'beta', [released(13, 'v1.7.0-beta.13')])):
+                (GRADLE, NOTES, 'nightly', [])):
             with self.assertRaises(ValueError):
                 plan(gradle, notes, channel, releases)
 

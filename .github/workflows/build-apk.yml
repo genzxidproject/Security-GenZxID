@@ -76,7 +76,7 @@ jobs:
 
   release:
     needs: verify
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/obsidian-glass')
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/obsidian-glass' || github.ref == 'refs/heads/feature/metric-history')
     permissions:
       contents: write
     uses: ./.github/workflows/release.yml

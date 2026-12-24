@@ -70,6 +70,10 @@ A user-initiated reply can continue while the app is in the background or locked
 
 For each successful reply, a private local database records the time, service, a hash of the local chat ID for session counts, and any reported token counts, cache and reasoning counts, and USD costs. Model IDs are grouped by hash and their display names encrypted with Android Keystore. Usage covers all profiles on this phone. It excludes prompts, message contents, server addresses, remote session IDs and credentials. The database is excluded from backups. Settings → AI usage can clear all records. New activity prunes records older than 90 days. These numbers are not a billing statement or a live account balance.
 
+## Server metric history
+
+While the Dashboard is open and SSH is connected, the CPU, RAM and disk percentages read from the server are stored in a database on this device. The server is identified by a hash of its user, host and port. Readings older than 7 days are removed while the Dashboard is in use, and the database is capped at 130,000 readings. It is excluded from Android backup and device transfer and is not sent anywhere. **Delete history** under the Dashboard chart removes it for one server or for all servers.
+
 ## App updates
 
 A manual check contacts the public GitHub Releases API. If you enable automatic checks, Android schedules the same request approximately every 12 hours when online. GitHub and its download infrastructure can see the device's public IP and ordinary HTTP metadata. These requests do not include your server configuration, AI credentials or chat history. Release metadata and notification preferences are stored locally. You can turn off periodic checks in Settings → App updates.

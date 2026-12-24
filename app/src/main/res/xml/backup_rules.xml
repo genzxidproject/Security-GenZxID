@@ -8,6 +8,7 @@
 <full-backup-content>
     <exclude domain="sharedpref" path="." />
     <exclude domain="database" path="chat_usage.db" />
+    <exclude domain="database" path="metric_history.db" />
     <!--
    <include domain="sharedpref" path="."/>
    <exclude domain="sharedpref" path="device.xml"/>

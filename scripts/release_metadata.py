@@ -43,7 +43,7 @@ def plan(gradle, notes, channel, releases):
             published.append((int(found.group(1)), release['tag_name']))
     previous = max(published, default=(0, ''))
     if code < previous[0]:
-        raise ValueError(f'versionCode {code} is lower than published {previous[0]}')
+        print(f'::warning::versionCode {code} is behind published {previous[0]}; nothing to publish.', file=sys.stderr)
     tag = f'v{version}' if channel == 'stable' else f'v{version}-beta.{code}'
     return {
         'publish': 'true' if code > previous[0] else 'false',

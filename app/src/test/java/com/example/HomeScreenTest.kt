@@ -77,7 +77,7 @@ class HomeScreenTest {
     }
 
     @Test fun chartNeverBridgesMissingOrUnmeasuredReadings() {
-        fun at(second: Long, cpu: Float?) = com.example.ui.home.MetricSample(second * 1000, cpu, null)
+        fun at(second: Long, cpu: Float?) = com.example.data.metrics.MetricSample(second * 1000, cpu, null)
         val runs = com.example.ui.home.sampleRuns(listOf(at(0, .1f), at(10, .2f), at(20, null), at(30, .3f), at(300, .4f))) { it.cpu }
         assertEquals(listOf(2, 1, 1), runs.map { it.size })
         assertTrue(com.example.ui.home.sampleRuns(listOf(at(0, .1f))) { it.memory }.isEmpty())
@@ -85,7 +85,7 @@ class HomeScreenTest {
 
     @Test fun obsidianDashboardWithCollectedSamples() {
         val history = (0..30).map {
-            com.example.ui.home.MetricSample(it * 10_000L, .30f + (it % 5) * .04f, .62f + (it % 7) * .01f)
+            com.example.data.metrics.MetricSample(it * 10_000L, .30f + (it % 5) * .04f, .62f + (it % 7) * .01f)
         }
         compose.setContent {
             MyApplicationTheme(darkTheme = true) {
@@ -101,6 +101,9 @@ class HomeScreenTest {
             }
         }
         compose.onNodeWithTag("usage_chart").assertExists()
+        compose.onNodeWithTag("history_hour").assertExists()
+        compose.onNodeWithTag("history_week").assertExists()
+        compose.onNodeWithTag("history_clear").assertExists()
         capture("obsidian-dashboard")
     }
 

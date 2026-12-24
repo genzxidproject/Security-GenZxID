@@ -1,25 +1,25 @@
-<!-- hermes-version-code: 13 -->
+<!-- hermes-version-code: 14 -->
 
 ### Fitur baru
-- Tidak ada fitur baru. Beta ini untuk menguji pembaruan dari dalam aplikasi.
+- Histori CPU, RAM, dan disk dari SSH, tersimpan di perangkat.
+- Rentang grafik 1 jam, 24 jam, dan 7 hari.
+- Hapus histori untuk satu server atau semua server.
 
 ### Perbaikan
-- Warna grafik CPU dan RAM tetap berbeda pada mode terang.
-- Rilis diuji dengan upgrade dari Beta 12, termasuk profil SSH dan pengaturan yang tersimpan.
+- Grafik tidak hilang lagi saat berpindah koneksi atau aplikasi dibuka ulang.
+- Data disimpan maksimal 7 hari dan tidak ikut cadangan Android.
 
 ### Perubahan UI
-- Mode terang memakai warna baru dengan kontras lebih baik.
-- Aksen biru dan garis tepi teal yang selaras dengan Obsidian Glass.
-- Bilah tab mode terang memakai warna yang lebih lembut.
+- Grafik Dasbor menampilkan garis disk, dan tetap bisa dibaca saat SSH terputus.
 
 ### New features
-- No new features. This beta is for testing updates from inside the app.
+- CPU, RAM and disk history from SSH, stored on the device.
+- Chart ranges of 1 hour, 24 hours and 7 days.
+- Delete history for one server or all servers.
 
 ### Fixes
-- CPU and RAM chart colors stay distinct in light mode.
-- The release is tested by upgrading from Beta 12, including the saved SSH profile and settings.
+- The chart is no longer lost when the connection changes or the app is reopened.
+- Data is kept for at most 7 days and left out of Android backups.
 
 ### UI changes
-- Light mode uses new, higher-contrast colors.
-- Blue accent and teal borders that match Obsidian Glass.
-- Softer tab bar colors in light mode.
+- The Dashboard chart adds a disk line and stays readable while SSH is disconnected.

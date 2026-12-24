@@ -34,6 +34,12 @@ import com.example.data.model.CustomSnippet
 import com.example.data.security.EncryptedStorage
 import com.example.data.ssh.*
 import com.example.ui.i18n.tr
+import com.example.ui.theme.MemoryAccent
+import com.example.ui.theme.CpuAccent
+import com.example.data.metrics.MetricSample
+import com.example.data.metrics.MetricHistoryStore
+import com.example.data.metrics.HistoryRange
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -57,7 +63,31 @@ internal fun HomeScreen(
     var updated by remember(session, connection, target) { mutableStateOf(0L) }
     var failed by remember(session, connection, target) { mutableStateOf(false) }
     var handledRefresh by remember { mutableIntStateOf(0) }
-    val history = remember(session, connection, target) { mutableStateListOf<MetricSample>() }
+    val appContext = LocalContext.current.applicationContext
+    val store = remember(appContext) { MetricHistoryStore(appContext) }
+    DisposableEffect(store) { onDispose { store.close() } }
+    val server = "${target.sshUser}@${target.sshHost}:${target.sshPort}"
+    var range by rememberSaveable { mutableStateOf(HistoryRange.HOUR) }
+    var stored by remember { mutableIntStateOf(0) }  // bumped after every write or delete
+    var view by remember(server) { mutableStateOf(HistoryView()) }
+    val scope = rememberCoroutineScope()
+    // Reading again when the screen becomes active moves the time axis even without a connection.
+    LaunchedEffect(server, range, stored, active, target.isSshConfigured) {
+        if (!active || !target.isSshConfigured) return@LaunchedEffect
+        view = withContext(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            runCatching {
+                store.pruneIfDue(now)
+                HistoryView(range, now, store.query(server, range, now), store.hasHistory(server))
+            }.getOrDefault(HistoryView(range, now))
+        }
+    }
+    val chart = HistoryControls(view.range, view.now, onRange = { range = it }) { everyServer ->
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { store.clear(if (everyServer) null else server) } }
+            stored++
+        }
+    }
     LaunchedEffect(session, connection, target, active, owner, refresh) {
         if (!active || !connected) return@LaunchedEffect
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -74,8 +104,10 @@ internal fun HomeScreen(
                     val sample = session.metrics()
                     metrics = sample
                     updated = System.currentTimeMillis()
-                    history += MetricSample(updated, sample.cpu, sample.memory?.fraction)
-                    if (history.size > MAX_METRIC_SAMPLES) history.removeAt(0)
+                    val reading = MetricSample(updated, sample.cpu, sample.memory?.fraction, sample.root?.fraction)
+                    // A full disk must not turn a successful measurement into a metrics failure.
+                    withContext(Dispatchers.IO) { runCatching { store.record(server, reading) } }
+                    stored++
                     failed = false
                 } catch (cancel: CancellationException) {
                     throw cancel
@@ -94,7 +126,7 @@ internal fun HomeScreen(
         "${target.sshUser}@${target.sshHost}:${target.sshPort}" else tr("Belum ada host", "No host configured")
     HomeLayout(host, onSettings, if (connected) ({ refresh++ }) else null, loading) {
         if (connected) {
-            ServerOverview(metrics, updated, failed, onRefresh = { refresh++ }, onTerminal = { onTerminal(null) }, history = history) {
+            ServerOverview(metrics, updated, failed, onRefresh = { refresh++ }, onTerminal = { onTerminal(null) }, history = view.samples, chart = chart) {
                 key(session, connection, target) { DockerPanel(session, refresh, active) }
             }
         } else {
@@ -121,6 +153,9 @@ internal fun HomeScreen(
                     else -> manager.connect(target)
                 }
             }
+            // Earlier readings stay readable while disconnected.
+            if (!local && target.isSshConfigured && view.stored) UsageChart(view.samples, CpuAccent, MemoryAccent,
+                MaterialTheme.colorScheme.primary, chart)
         }
         if (active && !local && target.isSshConfigured) key(target.sshHost, target.sshPort, target.sshUser) {
             Services(vault, target)
@@ -265,3 +300,11 @@ private fun Services(vault: EncryptedStorage, target: ServerConfig) {
             }, dismissButton = { TextButton(onClick = { editing = null }) { Text(tr("Batal", "Cancel")) } })
     }
 }
+
+/** One finished read of the stored history. */
+private data class HistoryView(
+    val range: HistoryRange = HistoryRange.HOUR,
+    val now: Long? = null,
+    val samples: List<MetricSample> = emptyList(),
+    val stored: Boolean = false
+)

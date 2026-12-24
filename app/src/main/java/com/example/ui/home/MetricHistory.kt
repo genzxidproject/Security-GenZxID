@@ -1,10 +1,12 @@
 package com.example.ui.home
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -19,41 +21,51 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.metrics.HistoryRange
+import com.example.data.metrics.MetricHistoryStore
+import com.example.data.metrics.MetricSample
 import com.example.ui.i18n.tr
 import com.example.ui.theme.glassBorder
-import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
-/** One measured reading. Kept in memory only, never filled in or persisted. */
-internal data class MetricSample(val time: Long, val cpu: Float?, val memory: Float?)
-
-internal const val MAX_METRIC_SAMPLES = 360
 // Sampling runs every 10 seconds. A longer hole means nothing was measured, so no line crosses it.
 private const val MAX_SAMPLE_GAP_MS = 25_000L
 
+/** Which stored range is on screen and what the user may do with it. */
+internal class HistoryControls(
+    val range: HistoryRange = HistoryRange.HOUR,
+    val now: Long? = null,
+    val onRange: (HistoryRange) -> Unit = {},
+    /** Deletes this server's history, or every server's when the argument is true. */
+    val onClear: (Boolean) -> Unit = {}
+)
+
 /** Runs of consecutive readings as (time, value). Missing values and pauses split the runs. */
-internal fun sampleRuns(samples: List<MetricSample>, value: (MetricSample) -> Float?): List<List<Pair<Long, Float>>> {
+internal fun sampleRuns(samples: List<MetricSample>, maxGap: Long = MAX_SAMPLE_GAP_MS,
+                        value: (MetricSample) -> Float?): List<List<Pair<Long, Float>>> {
     val runs = mutableListOf<MutableList<Pair<Long, Float>>>()
     var previous: Long? = null
     for (sample in samples) {
         val reading = value(sample)
         if (reading == null) { previous = null; continue }
         val last = previous
-        if (last == null || sample.time - last > MAX_SAMPLE_GAP_MS) runs += mutableListOf<Pair<Long, Float>>()
+        if (last == null || sample.time - last > maxGap) runs += mutableListOf<Pair<Long, Float>>()
         runs.last() += sample.time to reading
         previous = sample.time
     }
     return runs
 }
 
-private fun DrawScope.plot(samples: List<MetricSample>, color: Color, fill: Boolean, value: (MetricSample) -> Float?) {
-    if (samples.isEmpty()) return
-    val start = samples.first().time
-    val span = (samples.last().time - start).coerceAtLeast(1L).toFloat()
+/** Draws [start]..[end] across the canvas, so time without readings stays empty. */
+private fun DrawScope.plot(samples: List<MetricSample>, start: Long, end: Long, maxGap: Long, color: Color, fill: Boolean,
+                           value: (MetricSample) -> Float?) {
+    val span = (end - start).coerceAtLeast(1L).toFloat()
     val line = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-    for (run in sampleRuns(samples, value)) {
+    for (run in sampleRuns(samples, maxGap, value)) {
         val points = run.map { (time, reading) ->
-            Offset((time - start) / span * size.width, size.height * (1f - reading.coerceIn(0f, 1f)))
+            Offset(((time - start) / span).coerceIn(0f, 1f) * size.width, size.height * (1f - reading.coerceIn(0f, 1f)))
         }
         if (points.size == 1) { drawCircle(color, 2.dp.toPx(), points[0]); continue }
         val path = Path().apply {
@@ -65,33 +77,53 @@ private fun DrawScope.plot(samples: List<MetricSample>, color: Color, fill: Bool
             lineTo(points.last().x, size.height)
             lineTo(points[0].x, size.height)
             close()
-        }, Brush.verticalGradient(listOf(color.copy(alpha = .28f), Color.Transparent)))
+        }, Brush.verticalGradient(listOf(color.copy(alpha = .22f), Color.Transparent)))
         drawPath(path, color, style = line)
     }
 }
 
 @Composable
-internal fun Sparkline(samples: List<MetricSample>, color: Color, value: (MetricSample) -> Float?) {
+internal fun Sparkline(samples: List<MetricSample>, color: Color, maxGap: Long, value: (MetricSample) -> Float?) {
     if (samples.count { value(it) != null } < 2) return
-    Canvas(Modifier.size(52.dp, 28.dp)) { plot(samples, color, fill = true, value = value) }
+    Canvas(Modifier.size(52.dp, 28.dp)) {
+        plot(samples, samples.first().time, samples.last().time, maxGap, color, fill = true, value = value)
+    }
 }
 
 @Composable
-internal fun UsageChart(samples: List<MetricSample>, cpuColor: Color, memoryColor: Color) {
+private fun rangeName(range: HistoryRange) = when (range) {
+    HistoryRange.HOUR -> tr("1 jam", "1 hour")
+    HistoryRange.DAY -> tr("24 jam", "24 hours")
+    HistoryRange.WEEK -> tr("7 hari", "7 days")
+}
+
+@Composable
+internal fun UsageChart(samples: List<MetricSample>, cpuColor: Color, memoryColor: Color, diskColor: Color,
+                        controls: HistoryControls) {
     val colors = MaterialTheme.colorScheme
+    val range = controls.range
+    var confirmClear by remember { mutableStateOf(false) }
     Surface(Modifier.fillMaxWidth().testTag("usage_chart"), shape = RoundedCornerShape(23.dp), color = colors.surface,
         border = glassBorder()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(tr("Penggunaan sistem", "System usage"), Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Histori penggunaan", "Usage history"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (option in HistoryRange.entries) FilterChip(selected = option == range, onClick = { controls.onRange(option) },
+                    label = { Text(rangeName(option)) }, modifier = Modifier.testTag("history_${option.name.lowercase()}"))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("● CPU", color = cpuColor, fontSize = 12.sp)
                 Text("● RAM", color = memoryColor, fontSize = 12.sp)
+                Text("● Disk /", color = diskColor, fontSize = 12.sp)
             }
-            if (samples.size < 2) Text(tr("Mengumpulkan sampel…", "Collecting samples…"), color = colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall)
+            if (samples.isEmpty()) Text(tr("Belum ada sampel pada rentang ini.", "No readings in this range yet."),
+                color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             else {
                 val grid = colors.outlineVariant
-                Row(Modifier.height(110.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val end = controls.now ?: samples.last().time
+                val start = end - range.millis
+                val maxGap = range.bucket * 3 / 2
+                Row(Modifier.height(120.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
                         listOf("100", "50", "0").forEach { Text(it, color = colors.onSurfaceVariant, fontSize = 9.sp, lineHeight = 10.sp) }
                     }
@@ -100,18 +132,44 @@ internal fun UsageChart(samples: List<MetricSample>, cpuColor: Color, memoryColo
                             val y = size.height * step / 4
                             drawLine(grid, Offset(0f, y), Offset(size.width, y), 1f)
                         }
-                        plot(samples, memoryColor, fill = true) { it.memory }
-                        plot(samples, cpuColor, fill = true) { it.cpu }
+                        plot(samples, start, end, maxGap, diskColor, fill = false) { it.disk }
+                        plot(samples, start, end, maxGap, memoryColor, fill = true) { it.memory }
+                        plot(samples, start, end, maxGap, cpuColor, fill = true) { it.cpu }
                     }
                 }
-                val clock = DateFormat.getTimeInstance(DateFormat.MEDIUM)
+                val format = SimpleDateFormat(if (range == HistoryRange.WEEK) "d/M HH:mm" else "HH:mm", Locale.getDefault())
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(clock.format(Date(samples.first().time)), color = colors.onSurfaceVariant, fontSize = 10.sp)
-                    Text(clock.format(Date(samples.last().time)), color = colors.onSurfaceVariant, fontSize = 10.sp)
+                    Text(format.format(Date(start)), color = colors.onSurfaceVariant, fontSize = 10.sp)
+                    Text(format.format(Date(end)), color = colors.onSurfaceVariant, fontSize = 10.sp)
                 }
             }
-            Text(tr("Sampel asli sejak sesi ini dipantau. Tidak disimpan.", "Real samples since this session was first watched. Not saved."),
+            val average = when (range) {
+                HistoryRange.HOUR -> tr("30 detik", "30 seconds")
+                HistoryRange.DAY -> tr("5 menit", "5 minutes")
+                HistoryRange.WEEK -> tr("30 menit", "30 minutes")
+            }
+            Text(tr("Rata-rata per $average. Direkam hanya saat Dasbor terbuka dan SSH tersambung; waktu lain kosong. " +
+                    "Disimpan di perangkat ini maksimal ${MetricHistoryStore.RETENTION_DAYS} hari.",
+                "Averaged per $average. Recorded only while the Dashboard is open and SSH is connected; other time is blank. " +
+                    "Kept on this device for at most ${MetricHistoryStore.RETENTION_DAYS} days."),
                 color = colors.onSurfaceVariant, fontSize = 11.sp, lineHeight = 15.sp)
+            TextButton({ confirmClear = true }, Modifier.testTag("history_clear")) {
+                Text(tr("Hapus histori", "Delete history"), color = colors.error)
+            }
         }
     }
+    if (confirmClear) AlertDialog(onDismissRequest = { confirmClear = false },
+        title = { Text(tr("Hapus histori?", "Delete history?")) },
+        text = { Text(tr("Data grafik yang tersimpan akan dihapus permanen.", "Stored chart data will be permanently deleted.")) },
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                TextButton({ confirmClear = false; controls.onClear(false) }, Modifier.testTag("history_clear_server")) {
+                    Text(tr("Server ini", "This server"), color = colors.error)
+                }
+                TextButton({ confirmClear = false; controls.onClear(true) }, Modifier.testTag("history_clear_all")) {
+                    Text(tr("Semua server", "All servers"), color = colors.error)
+                }
+            }
+        },
+        dismissButton = { TextButton({ confirmClear = false }) { Text(tr("Batal", "Cancel")) } })
 }
