@@ -115,6 +115,9 @@ internal suspend fun runContainerAction(session: Session, name: String, action: 
 internal suspend fun readServerMetrics(session: Session): ServerMetrics =
     parseMetrics(readProbe(session, METRICS_COMMAND, 8192))
 
+internal suspend fun readBackupStatus(session: Session, path: String): String =
+    readProbe(session, com.example.data.monitor.backupStatusCommand(path), 8 * 1024, requireSuccess = true)
+
 internal suspend fun readContainers(session: Session): List<DockerContainer> = withContext(Dispatchers.IO) {
     parseContainers(readProbe(session, DOCKER_COMMAND, 128 * 1024))
 }

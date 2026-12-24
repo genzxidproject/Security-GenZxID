@@ -643,6 +643,25 @@ class WorkspaceDesignTest {
         capture("alerts")
     }
 
+    @Test fun monitoringStartsUnconfiguredAndRefusesAddressesWithSecrets() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("service_monitor", 0).edit().clear().commit()
+        settings(true, compact = false)
+        openDetail("monitoring")
+        compose.onNodeWithTag("monitor_no_urls").assertExists()
+        capture("monitoring-empty")
+        val input = compose.onNodeWithTag("monitor_url_input")
+        input.performScrollTo().performTextInput("https://a.example/?token=x")
+        compose.onNodeWithTag("monitor_url_add").performScrollTo().performClick()
+        compose.onNodeWithTag("monitor_no_urls").assertExists()
+        input.performScrollTo().performTextReplacement("https://a.example/health")
+        compose.onNodeWithTag("monitor_url_add").performScrollTo().performClick()
+        compose.onNodeWithTag("monitor_no_urls").assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(listOf("https://a.example/health"), com.example.data.monitor.MonitorStore(context).urls())
+        }
+    }
+
     @Test fun profilePopupsAndOfflineDocumentsCanBeDismissed() {
         settings(true, compact = false)
         openDetail("connection")

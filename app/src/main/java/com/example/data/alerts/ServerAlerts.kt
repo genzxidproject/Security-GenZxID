@@ -5,7 +5,7 @@ import java.security.MessageDigest
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal enum class AlertKind { CONNECTION, CPU, MEMORY }
+internal enum class AlertKind { CONNECTION, CPU, MEMORY, HTTP, SSL, BACKUP }
 
 /** One change of state: [raised] is the problem appearing, otherwise it recovered. */
 internal data class AlertEvent(
@@ -19,8 +19,6 @@ internal data class AlertEvent(
  */
 internal class ServerAlerts(context: Context, private val clock: () -> Long = System::currentTimeMillis) {
     private val prefs = context.applicationContext.getSharedPreferences("server_alerts", Context.MODE_PRIVATE)
-    private val streaks = mutableMapOf<String, Pair<Boolean, Int>>()
-
     var enabled: Boolean
         get() = prefs.getBoolean("enabled", false)
         set(value) = synchronized(LOCK) {
@@ -50,6 +48,24 @@ internal class ServerAlerts(context: Context, private val clock: () -> Long = Sy
 
     fun reading(server: String, cpu: Float?, memory: Float?, name: () -> String): List<AlertEvent> =
         listOfNotNull(evaluate(server, AlertKind.CPU, cpu, name), evaluate(server, AlertKind.MEMORY, memory, name))
+
+    /** A yes/no check that changes state after [repeats] equal answers in a row. */
+    fun check(target: String, kind: AlertKind, bad: Boolean, value: Int?, repeats: Int, name: () -> String): AlertEvent? =
+        synchronized(LOCK) {
+            if (!enabled) return@synchronized null
+            val key = activeKey(target, kind)
+            val previous = streaks[key]
+            val count = if (previous?.first == bad) previous.second + 1 else 1
+            streaks[key] = bad to count
+            if (count < repeats) null else change(target, kind, bad, value, name)
+        }
+
+    /** The target is no longer watched: drop its problem without announcing a recovery. */
+    fun forget(target: String, vararg kinds: AlertKind) = synchronized(LOCK) {
+        val edit = prefs.edit()
+        kinds.forEach { edit.remove(activeKey(target, it)); streaks.remove(activeKey(target, it)) }
+        edit.apply()
+    }
 
     private fun evaluate(server: String, kind: AlertKind, value: Float?, name: () -> String): AlertEvent? = synchronized(LOCK) {
         val limit = threshold(kind)
@@ -105,6 +121,8 @@ internal class ServerAlerts(context: Context, private val clock: () -> Long = Sy
         MessageDigest.getInstance("SHA-256").digest(server.toByteArray()).joinToString("") { "%02x".format(it) }
 
     companion object {
+        // Shared, so a manual check and the background loop count the same readings.
+        private val streaks = mutableMapOf<String, Pair<Boolean, Int>>()
         const val DEFAULT_THRESHOLD = 90
         const val REPEATS = 2
         const val MARGIN = 5

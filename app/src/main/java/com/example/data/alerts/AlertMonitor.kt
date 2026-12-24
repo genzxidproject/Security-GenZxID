@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.example.MainActivity
 import com.example.data.fleet.serverId
+import com.example.data.monitor.ServiceChecker
 import com.example.data.model.ServerConfig
 import com.example.data.security.EncryptedStorage
 import com.example.data.ssh.SshNotifications
@@ -56,7 +57,8 @@ internal class AlertMonitor(
     context: Context,
     private val manager: SshTerminalManager,
     private val alerts: ServerAlerts = ServerAlerts(context),
-    private val interval: Long = 30_000L
+    private val interval: Long = 30_000L,
+    private val serviceInterval: Long = 300_000L
 ) {
     private val app = context.applicationContext
     private val watch = ConnectionWatch(alerts)
@@ -75,11 +77,25 @@ internal class AlertMonitor(
                 if (alerts.enabled) sample()
             }
         }
+        scope.launch {
+            val checker = ServiceChecker(app, alerts)
+            delay(interval)
+            while (true) {
+                if (alerts.enabled) try {
+                    (checker.urls() + checker.backups(manager)).forEach { postAlert(app, it) }
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (error: Exception) {
+                    android.util.Log.w("AlertMonitor", "Service check failed: ${error.javaClass.simpleName}")
+                }
+                delay(serviceInterval)
+            }
+        }
     }
 
     private fun observe(tab: SshTerminalSession, state: TerminalConnectionState) {
         val config = tab.lastConfig?.takeUnless { tab.isLocal } ?: return
-        watch.observe(tab.id, config.serverId, state, tab.lastStop) { nameOf(config) }?.let(::post)
+        watch.observe(tab.id, config.serverId, state, tab.lastStop) { nameOf(config) }?.let { postAlert(app, it) }
     }
 
     private suspend fun sample() {
@@ -90,7 +106,7 @@ internal class AlertMonitor(
             val config = tab.lastConfig ?: continue
             try {
                 val metrics = tab.metrics()
-                alerts.reading(config.serverId, metrics.cpu, metrics.memory?.fraction) { nameOf(config) }.forEach(::post)
+                alerts.reading(config.serverId, metrics.cpu, metrics.memory?.fraction) { nameOf(config) }.forEach { postAlert(app, it) }
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
@@ -102,34 +118,39 @@ internal class AlertMonitor(
     private fun nameOf(config: ServerConfig) = runCatching {
         EncryptedStorage(app).loadProfiles().firstOrNull { it.config.serverId == config.serverId }?.name
     }.getOrNull() ?: config.sshHost
+}
 
-    private fun post(event: AlertEvent) {
-        if (!SshNotifications.appAllowed(app)) return
-        val localized = AppLanguage.context(app)
-        val english = localized.resources.configuration.locales[0].language == "en"
-        val notices = app.getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) notices.createNotificationChannel(NotificationChannel(CHANNEL,
-            if (english) "Server alerts" else "Peringatan server", NotificationManager.IMPORTANCE_DEFAULT))
-        val open = PendingIntent.getActivity(app, NOTICE_BASE, Intent(app, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        // One notification per server and kind: the recovery replaces the problem it ends.
-        notices.notify(NOTICE_BASE + ((event.server + event.kind.name).hashCode() and 0xffff),
-            NotificationCompat.Builder(app, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_warning)
-                .setContentTitle(event.name).setContentText(describe(event, english)).setContentIntent(open)
-                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).build())
-    }
+private const val CHANNEL = "server_alerts"
+private const val NOTICE_BASE = 0x5A0000
 
-    private companion object {
-        const val CHANNEL = "server_alerts"
-        const val NOTICE_BASE = 0x5A0000
-    }
+internal fun postAlert(context: Context, event: AlertEvent) {
+    val app = context.applicationContext
+    if (!SshNotifications.appAllowed(app)) return
+    val localized = AppLanguage.context(app)
+    val english = localized.resources.configuration.locales[0].language == "en"
+    val notices = app.getSystemService(NotificationManager::class.java)
+    if (Build.VERSION.SDK_INT >= 26) notices.createNotificationChannel(NotificationChannel(CHANNEL,
+        if (english) "Server alerts" else "Peringatan server", NotificationManager.IMPORTANCE_DEFAULT))
+    val open = PendingIntent.getActivity(app, NOTICE_BASE, Intent(app, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    // One notification per target and kind: the recovery replaces the problem it ends.
+    notices.notify(NOTICE_BASE + ((event.server + event.kind.name).hashCode() and 0xffff),
+        NotificationCompat.Builder(app, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setContentTitle(event.name).setContentText(describe(event, english)).setContentIntent(open)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setAutoCancel(true).build())
 }
 
 internal fun describe(event: AlertEvent, english: Boolean): String = when (event.kind) {
     AlertKind.CONNECTION -> if (event.raised) { if (english) "SSH connection lost" else "Koneksi SSH terputus" }
         else { if (english) "SSH connection restored" else "Koneksi SSH pulih" }
-    else -> {
+    AlertKind.HTTP -> if (event.raised) { (if (english) "URL check failed" else "Pemeriksaan URL gagal") +
+        (event.percent?.let { " (HTTP $it)" } ?: "") } else { if (english) "URL is reachable again" else "URL bisa diakses lagi" }
+    AlertKind.SSL -> if (event.raised) { if (english) "Certificate days left: ${event.percent}" else "Sisa masa sertifikat: ${event.percent} hari" }
+        else { if (english) "Certificate renewed" else "Sertifikat sudah diperbarui" }
+    AlertKind.BACKUP -> if (event.raised) { if (english) "Backup failed, stale or unreadable" else "Backup gagal, usang, atau tidak terbaca" }
+        else { if (english) "Backup succeeded again" else "Backup berhasil lagi" }
+    AlertKind.CPU, AlertKind.MEMORY -> {
         val metric = if (event.kind == AlertKind.CPU) "CPU" else "RAM"
         if (event.raised) { if (english) "$metric high: ${event.percent}%" else "$metric tinggi: ${event.percent}%" }
         else { if (english) "$metric back to normal: ${event.percent}%" else "$metric kembali normal: ${event.percent}%" }

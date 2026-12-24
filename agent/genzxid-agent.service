@@ -11,7 +11,7 @@ EnvironmentFile=/etc/genzxid-agent/agent.env
 # A temporary account with no home, shell, password or group memberships.
 DynamicUser=yes
 StateDirectory=genzxid-agent
-TimeoutStartSec=50
+TimeoutStartSec=300
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 AmbientCapabilities=

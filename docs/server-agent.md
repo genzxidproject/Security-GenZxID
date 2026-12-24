@@ -13,6 +13,7 @@ Try it on a test server first. Nothing here is installed automatically.
   another machine B with `TARGETS=a=A-address:22`. If B is down too, nothing is sent.
 - A TCP answer only shows the port is open, not that the service behind it works.
 - Detection takes about 2–3 minutes. A message Telegram did not accept is retried on the next run.
+- Optional URL, certificate and backup-status checks: see [monitoring.md](monitoring.md).
 - Disk, Docker and services are not checked. Alerts from the agent do not appear in the app's history.
 
 Requirements: Linux with systemd 235 or newer and Python 3.6 or newer; outbound HTTPS to `api.telegram.org`.

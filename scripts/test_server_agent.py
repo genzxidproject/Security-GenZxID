@@ -1,4 +1,7 @@
+import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -47,6 +50,42 @@ class ServerAgentTest(unittest.TestCase):
         first, second = agent.cpu_ticks('cpu 10 0 10 80 0 0 0 0\n'), agent.cpu_ticks('cpu 60 0 10 130 0 0 0 0\n')
         self.assertEqual(50, round(agent.cpu_percent(first, second)))
         self.assertEqual([('a', '192.0.2.1', 22), ('b', '::1', 80)], agent.parse_targets('a=192.0.2.1:22, b=[::1]:80'))
+
+    def test_url_and_certificate_alerts(self):
+        state, sent = {}, []
+        for code, days in ((500, 40), (None, None), (503, 3), (200, 90), (200, 90)):
+            agent.evaluate(state, 'vps', None, None, LIMITS, (), lambda m: sent.append(m) or True,
+                           agent.url_checks('vps', [('https://a.example', code, days)], 14))
+        self.assertEqual(['vps: https://a.example gagal (tidak ada jawaban)',
+                          'vps: sertifikat https://a.example tersisa 3 hari',
+                          'vps: sertifikat https://a.example sudah diperbarui',
+                          'vps: https://a.example normal lagi (HTTP 200)'], sent)
+
+    def test_urls_with_secrets_are_refused(self):
+        self.assertEqual(['https://a.example/health'], agent.parse_urls(' https://a.example/health ,'))
+        for url in ('https://user:pw@a.example', 'https://a.example/?token=x', 'ftp://a.example'):
+            with self.assertRaises(ValueError):
+                agent.parse_urls(url)
+
+    def test_backup_states(self):
+        def state(status, age):
+            return agent.backup_state(json.dumps({'status': status, 'finished_at': 1_000_000 - age}), 26, 1_000_000)
+        self.assertEqual(['ok', 'stale', 'failed', 'running', 'unreadable'],
+                         [state('success', 60), state('success', 27 * 3600), state('failed', 60),
+                          state('running', 60), state('done', 60)])
+        self.assertEqual('unreadable', agent.backup_state('', 26, 1_000_000))
+        self.assertEqual([], agent.backup_checks('vps', None))
+
+    def test_the_status_script_records_the_real_exit_code(self):
+        script = str(ROOT / 'agent/genzxid-backup-status.sh')
+        with tempfile.TemporaryDirectory() as folder:
+            status = Path(folder) / 'status.json'
+            for command, code, expected in (('true', 0, 'success'), ('false', 1, 'failed')):
+                result = subprocess.run(['sh', script, str(status), command])
+                self.assertEqual(code, result.returncode)
+                data = json.loads(status.read_text())
+                self.assertEqual(expected, data['status'])
+                self.assertGreater(data['finished_at'], 0)
 
     def test_the_app_never_talks_to_telegram_or_holds_its_token(self):
         for path in (ROOT / 'app/src/main').rglob('*'):

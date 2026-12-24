@@ -68,6 +68,14 @@ class SshTerminalSession(
         return snapshot
     }
 
+    /** Read-only: the first 4 KiB of the backup status file the user named. */
+    internal suspend fun backupStatus(path: String): String {
+        val current = checkNotNull(session)
+        val text = readBackupStatus(current, path)
+        check(current === session && current.isConnected)
+        return text
+    }
+
     private val recentIds = MutableStateFlow(emptyList<String>())
     internal val recentSnippetIds = recentIds.asStateFlow()
     internal fun rememberSnippet(id: String) {

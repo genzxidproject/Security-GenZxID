@@ -1,25 +1,27 @@
-<!-- hermes-version-code: 16 -->
+<!-- hermes-version-code: 17 -->
 
 ### Fitur baru
-- Peringatan saat koneksi SSH terputus dan pulih.
-- Ambang CPU dan RAM yang bisa diatur, dengan riwayat peringatan.
-- Agen opsional untuk VPS yang mengirim peringatan ke Telegram.
+- Pemeriksaan URL dengan kode HTTP dan waktu respons.
+- Masa berlaku sertifikat SSL dan status backup dari server.
+- Agen VPS opsional kini juga memeriksa URL, sertifikat, dan backup.
 
 ### Perbaikan
-- Kondisi yang sama tidak memicu notifikasi berulang.
-- Token Telegram tidak pernah disimpan di aplikasi.
+- Status hanya ditampilkan dari pemeriksaan yang benar-benar dilakukan.
+- Alamat yang berisi kata sandi atau token ditolak.
 
 ### Perubahan UI
-- Halaman Peringatan server baru di Pengaturan.
+- Halaman Monitoring layanan baru di Pengaturan.
+- Keadaan belum dikonfigurasi dan belum diperiksa ditampilkan jelas.
 
 ### New features
-- Alerts when an SSH connection is lost and restored.
-- Adjustable CPU and RAM limits, with an alert history.
-- An optional VPS agent that sends alerts to Telegram.
+- URL checks with HTTP status and response time.
+- SSL certificate expiry and backup status from your server.
+- The optional VPS agent also checks URLs, certificates and backups.
 
 ### Fixes
-- The same condition does not notify repeatedly.
-- The Telegram token is never stored in the app.
+- Status appears only from checks that really ran.
+- Addresses containing passwords or tokens are refused.
 
 ### UI changes
-- A new Server alerts page in Settings.
+- A new Service monitoring page in Settings.
+- Not configured and not checked states are shown plainly.

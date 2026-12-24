@@ -48,6 +48,7 @@ internal fun SettingsBar(section: String, profile: String, onBack: () -> Unit, o
         "connection" -> tr("Profil server", "Server profiles")
         "updates" -> tr("Pembaruan aplikasi", "App updates")
         "alerts" -> tr("Peringatan server", "Server alerts")
+        "monitoring" -> tr("Monitoring layanan", "Service monitoring")
         "about" -> tr("Privasi & aplikasi", "Privacy & app")
         else -> tr("Pengaturan", "Settings")
     }
@@ -223,6 +224,8 @@ internal fun LazyListScope.settingsIndex(state: SettingsUiState, prefs: AppPrefe
             SettingsRow(Icons.Default.DataUsage, tr("Pemakaian AI", "AI usage"), "settings_usage") { open("usage") }
             SettingsDivider()
             SettingsRow(Icons.Default.Notifications, tr("Peringatan server", "Server alerts"), "settings_alerts") { open("alerts") }
+            SettingsDivider()
+            SettingsRow(Icons.Default.Public, tr("Monitoring layanan", "Service monitoring"), "settings_monitoring") { open("monitoring") }
             SettingsDivider()
             SettingsRow(Icons.Default.Shield, tr("Privasi & aplikasi", "Privacy & app"), "settings_about",
                 value = BuildConfig.VERSION_NAME) { open("about") }
