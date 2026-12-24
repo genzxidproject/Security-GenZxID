@@ -26,6 +26,15 @@ internal object SshKeys {
     private const val COMMENT = "security-genzxid"
     private val PKCS8_ED25519 = byteArrayOf(0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20)
 
+    init {
+        // JSch picks these by Java version. Android gets Bouncy Castle; name it so every runtime does the same.
+        JSch.setConfig("ssh-ed25519", "com.jcraft.jsch.bc.SignatureEd25519")
+        JSch.setConfig("ssh-ed448", "com.jcraft.jsch.bc.SignatureEd448")
+    }
+
+    fun addTo(jsch: JSch, config: ServerConfig) = jsch.addIdentity("profile", config.sshPrivateKey.toByteArray(), null,
+        config.sshKeyPassphrase.takeIf { it.isNotEmpty() }?.toByteArray())
+
     /** Slow for protected keys (that is their purpose), so call it off the main thread. */
     fun check(privateKey: String, passphrase: String): SshKeyCheck {
         val pair = try {
@@ -64,8 +73,7 @@ internal object SshKeys {
 internal fun Session.authenticate(jsch: JSch, config: ServerConfig) {
     val methods = mutableListOf<String>()
     if (config.sshPrivateKey.isNotBlank()) {
-        jsch.addIdentity("profile", config.sshPrivateKey.toByteArray(), null,
-            config.sshKeyPassphrase.takeIf { it.isNotEmpty() }?.toByteArray())
+        SshKeys.addTo(jsch, config)
         methods += "publickey"
     }
     if (config.sshPassword.isNotBlank()) {

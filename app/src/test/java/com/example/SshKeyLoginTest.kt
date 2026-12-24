@@ -48,6 +48,19 @@ class SshKeyLoginTest {
         assertEquals(SshKeyCheck.Invalid, SshKeys.check("", ""))
     }
 
+    @Test fun aCreatedKeySignsWithTheBundledProvider() {
+        val jsch = JSch()
+        SshKeys.addTo(jsch, ServerConfig("192.0.2.1", 22, "test", sshPrivateKey = SshKeys.generate()))
+        val identity = jsch.identityRepository.identities.single()
+        val data = "challenge".toByteArray()
+        val signature = Class.forName(JSch.getConfig("ssh-ed25519")).getDeclaredConstructor().newInstance() as com.jcraft.jsch.SignatureEdDSA
+        signature.init() // The check JSch makes before it offers such a key; its own failure is silent.
+        // Public key blob: length, "ssh-ed25519", length, 32 key bytes.
+        signature.setPubKey(identity.publicKeyBlob.takeLast(32).toByteArray())
+        signature.update(data)
+        assertTrue(signature.verify(identity.getSignature(data)))
+    }
+
     @Test fun aServerWithoutPasswordLoginAcceptsTheProfileKeyOnly() = runBlocking {
         val root = temp.newFolder("server")
         File(root, "hello.txt").writeText("hi")
