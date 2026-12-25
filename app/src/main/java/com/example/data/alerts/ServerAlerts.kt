@@ -5,7 +5,7 @@ import java.security.MessageDigest
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal enum class AlertKind { CONNECTION, CPU, MEMORY, DISK, HTTP, SSL, BACKUP, REACHABLE, SERVICE, LOGIN_FAILURES, LOGIN_BREACH, FAIL2BAN, FIREWALL }
+internal enum class AlertKind { CONNECTION, CPU, MEMORY, DISK, HTTP, SSL, BACKUP, REACHABLE, SERVICE, LOGIN_FAILURES, LOGIN_BREACH, FAIL2BAN, FIREWALL, NGINX_DOWN, NGINX_ERRORS, CONTAINER }
 
 /** One change of state: [raised] is the problem appearing, otherwise it recovered. */
 internal data class AlertEvent(

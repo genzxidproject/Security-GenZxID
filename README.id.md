@@ -18,6 +18,7 @@ Sudah terpasang? Buka **Pengaturan → Pembaruan aplikasi → Cek pembaruan**. P
 - **Hermes.** Chat dengan provider AI pilihan Anda atau agen di server sendiri. Perintah selalu menunggu konfirmasi.
 - **Audit keamanan dan layanan.** Pemeriksaan SSH, firewall, port, dan pembaruan yang hanya membaca, serta status dan log [layanan systemd](docs/server-inspection.md).
 - **Security Guard.** Login SSH gagal berulang, riwayat login, status Fail2Ban dan firewall, dengan peringatan di ponsel. [Layanan VPS](docs/security-guard.md) opsional mengirimnya ke Telegram saat aplikasi ditutup.
+- **Pemantauan Nginx dan Docker.** Status layanan, galat server, dan container yang berhenti atau tidak sehat, dibaca lewat SSH, dengan peringatan.
 - **Peringatan dan monitoring.** Koneksi terputus, ambang CPU/RAM/disk, layanan berhenti, URL, sertifikat, dan status backup. [Agen server](docs/server-agent.md) opsional memantau saat aplikasi ditutup.
 
 ## Keamanan

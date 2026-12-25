@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Security GenZxID guard: repeated SSH login failures, Fail2Ban and firewall state, sent to Telegram.
+"""Security GenZxID guard: SSH login failures, Fail2Ban, firewall, Nginx and Docker, sent to Telegram.
 
 Two runs, started by one timer. "--probe" runs as root without network access and only asks
-Fail2Ban and the firewall for their state. The normal run is unprivileged: it reads the sshd
-journal and that small file, and calls the Telegram Bot API.
-It blocks no address and changes no firewall rule, and it never prints the bot token.
+Fail2Ban, the firewall and, when asked for, Nginx and Docker for their state. The normal run is
+unprivileged: it reads the sshd journal and that small file, and calls the Telegram Bot API.
+It blocks no address, changes no firewall rule, starts or stops nothing, and never prints the token.
 """
+import datetime
 import ipaddress
 import json
 import os
@@ -19,6 +20,10 @@ import genzxid_agent as agent
 
 PROBE_FILE = '/run/genzxid-guard/probe.json'
 PROBE_MAX_AGE = 300
+NGINX_WINDOW = 600
+DOCKER = ['docker', 'ps', '--all', '--no-trunc', '--format', '{{.Names}}|{{.State}}|{{.Status}}']
+CONTAINER_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$')
+HIT = re.compile(r'^[^"]*\[(\d{2}/[A-Za-z]{3}/\d{4}:[\d:]{8} [+-]\d{4})\] "[^"]*" (\d{3}) ')
 LINE = re.compile(r'^(\d+)(?:\.\d+)? \S+ sshd(?:-session)?\[\d+\]: (.*)$')
 # The user name is chosen by whoever is trying to sign in. It is matched greedily, so the
 # address is always the one sshd appended at the end.
@@ -109,6 +114,64 @@ def firewall_state(ufw_conf, firewalld, nft_rules, iptables_rules):
     return None
 
 
+def server_errors(text, now):
+    """5xx answers in the last ten minutes of an access log, or None when its format is not understood."""
+    errors, understood = 0, False
+    for line in text.splitlines():
+        match = HIT.match(line)
+        if not match:
+            continue
+        try:
+            when = datetime.datetime.strptime(match.group(1), '%d/%b/%Y:%H:%M:%S %z').timestamp()
+        except ValueError:
+            continue
+        understood = True
+        errors += when >= now - NGINX_WINDOW and match.group(2)[0] == '5'
+    return errors if understood or not text.strip() else None
+
+
+def read_tail(path, size=1 << 20):
+    try:
+        with open(path, 'rb') as handle:
+            handle.seek(max(0, os.fstat(handle.fileno()).st_size - size))
+            return handle.read(size).decode('utf-8', 'replace')
+    except OSError:
+        return None
+
+
+def container_states(listing, names):
+    """{name: stopped or unhealthy}. A named container that is not listed is down too."""
+    if listing is None:
+        return None
+    found = {}
+    for line in listing.splitlines():
+        fields = line.split('|', 2)
+        if len(fields) == 3:
+            found[fields[0]] = fields[1] != 'running' or '(unhealthy)' in fields[2]
+    return {name: found.get(name, True) for name in names}
+
+
+def parse_containers(text):
+    names = [item.strip() for item in text.split(',') if item.strip()]
+    if len(names) > 20 or not all(CONTAINER_NAME.match(name) for name in names):
+        raise ValueError('DOCKER_CONTAINERS must be at most 20 container names separated by commas')
+    return names
+
+
+def web_facts(environ, now):
+    """Only what probe.env asks for; without it neither Nginx nor Docker is touched."""
+    facts = {}
+    if environ.get('NGINX_WATCH', '').lower() == 'yes':
+        state = subprocess.run(['systemctl', 'is-active', 'nginx'], capture_output=True, text=True).stdout.strip()
+        facts['nginx'] = {'active': True, 'reloading': True, 'inactive': False, 'failed': False}.get(state)
+        log = read_tail(environ.get('NGINX_ACCESS_LOG') or '/var/log/nginx/access.log')
+        facts['nginx_errors'] = None if log is None else server_errors(log, now)
+    names = parse_containers(environ.get('DOCKER_CONTAINERS', ''))
+    if names:
+        facts['containers'] = container_states(run(DOCKER), names)
+    return facts
+
+
 def probe():
     try:
         with open('/etc/ufw/ufw.conf') as handle:
@@ -122,7 +185,8 @@ def probe():
     installed = any(os.path.exists(path) for path in ('/usr/bin/fail2ban-client', '/usr/local/bin/fail2ban-client'))
     state = subprocess.run(['systemctl', 'is-active', 'fail2ban'], capture_output=True, text=True).stdout.strip() if installed else ''
     firewalld = subprocess.run(['systemctl', 'is-active', 'firewalld'], capture_output=True, text=True).stdout.strip()
-    return {'time': int(time.time()), 'fail2ban': None if not state else state == 'active',
+    now = int(time.time())
+    return {**web_facts(os.environ, now), 'time': now, 'fail2ban': None if not state else state == 'active',
             'banned': int(banned.group(1)) if banned else None,
             'firewall': firewall_state(ufw, firewalld, nft, iptables)}
 
@@ -131,13 +195,13 @@ def load_probe(path, now):
     """The root probe's answer, or nothing known when it is missing, broken or old."""
     try:
         with open(path) as handle:
-            data = json.loads(handle.read(4096))
+            data = json.loads(handle.read(65536))
         return data if 0 <= now - int(data['time']) <= PROBE_MAX_AGE else {}
     except (OSError, ValueError, KeyError, TypeError):
         return {}
 
 
-def evaluate(state, host, events, now, limit, window, admins, facts, send):
+def evaluate(state, host, events, now, limit, window, admins, facts, send, error_limit=10):
     """Each check: (key, bad or None, message when raised, message when recovered, readings needed)."""
     stamp = time.strftime('%Y-%m-%d %H:%M %Z', time.localtime(now))
     footer = f'\nDiperiksa {stamp}'
@@ -159,6 +223,17 @@ def evaluate(state, host, events, now, limit, window, admins, facts, send):
     if facts.get('firewall') is not None:
         checks.append(('firewall', not facts['firewall'], f'{host}: firewall tidak aktif\nSumber: ufw, firewalld, nftables{footer}',
                        f'{host}: firewall aktif lagi{footer}', agent.REPEATS))
+    if facts.get('nginx') is not None:
+        checks.append(('nginx', not facts['nginx'], f'{host}: Nginx tidak berjalan\nSumber: systemctl{footer}',
+                       f'{host}: Nginx berjalan lagi{footer}', agent.REPEATS))
+    errors = facts.get('nginx_errors')
+    if errors is not None:
+        checks.append(('nginx_5xx', errors >= error_limit,
+                       f'{host}: {errors} galat server Nginx (5xx) dalam 10 menit\nSumber: access log Nginx{footer}',
+                       f'{host}: galat server Nginx sudah mereda{footer}', 1))
+    for name, down in (facts.get('containers') or {}).items():
+        checks.append((f'container:{name}', down, f'{host}: container {name} berhenti atau tidak sehat\nSumber: docker ps{footer}',
+                       f'{host}: container {name} normal lagi{footer}', agent.REPEATS))
     for key, bad, raised, recovered, repeats in checks:
         entry, change = agent.observe(state.get(key, {}), bad, repeats)
         # A message Telegram did not accept is tried again on the next run.
@@ -186,6 +261,7 @@ def main():
     limit = max(3, int(os.environ.get('FAIL_LIMIT') or 5))
     window = max(1, int(os.environ.get('FAIL_WINDOW_MINUTES') or 10))
     admins = parse_admins(os.environ.get('ADMIN_IPS', ''))
+    error_limit = max(1, int(os.environ.get('NGINX_5XX_LIMIT') or 10))
     log = read_log()
     events = None if log is None else parse_log(log)
     now = int(time.time())
@@ -201,7 +277,7 @@ def main():
     except (OSError, ValueError):
         state = {}
     host = os.environ.get('SERVER_NAME') or socket.gethostname()
-    state = evaluate(state, host, events, now, limit, window, admins, facts, agent.telegram(token, chat))
+    state = evaluate(state, host, events, now, limit, window, admins, facts, agent.telegram(token, chat), error_limit)
     with open(path + '.tmp', 'w') as handle:
         json.dump(state, handle)
     os.replace(path + '.tmp', path)

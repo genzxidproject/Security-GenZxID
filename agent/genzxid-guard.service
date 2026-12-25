@@ -8,6 +8,7 @@ Type=oneshot
 ExecStart=/usr/bin/python3 /usr/local/lib/genzxid-guard/genzxid_guard.py
 # systemd reads this root-only file and hands the values to the unprivileged process.
 EnvironmentFile=/etc/genzxid-guard/guard.env
+EnvironmentFile=-/etc/genzxid-guard/probe.env
 # A temporary account with no home, shell or password. Its one group may read the journal.
 DynamicUser=yes
 SupplementaryGroups=systemd-journal

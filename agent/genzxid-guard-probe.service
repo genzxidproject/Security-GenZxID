@@ -1,10 +1,14 @@
 [Unit]
-Description=Security GenZxID guard probe (root, no network: Fail2Ban and firewall state)
+Description=Security GenZxID guard probe (root, no network: Fail2Ban, firewall, Nginx, Docker)
 
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/python3 /usr/local/lib/genzxid-guard/genzxid_guard.py --probe
 TimeoutStartSec=120
+# No secrets here. The token file is not given to this service.
+EnvironmentFile=-/etc/genzxid-guard/probe.env
+# Lets it read the Nginx access log, of which only a count of server errors is kept.
+SupplementaryGroups=adm
 # Root is needed for the Fail2Ban socket, and CAP_NET_ADMIN to list packet filter rules. That
 # capability could also change rules; the probe only lists them. It has no internet access.
 CapabilityBoundingSet=CAP_NET_ADMIN

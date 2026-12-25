@@ -51,6 +51,7 @@ internal fun SettingsBar(section: String, profile: String, onBack: () -> Unit, o
         "services" -> tr("Layanan systemd", "Systemd services")
         "audit" -> tr("Audit keamanan", "Security audit")
         "guard" -> "Security Guard"
+        "web" -> "Nginx & Docker"
         "about" -> tr("Privasi & aplikasi", "Privacy & app")
         else -> tr("Pengaturan", "Settings")
     }
@@ -229,6 +230,8 @@ internal fun LazyListScope.settingsIndex(state: SettingsUiState, prefs: AppPrefe
             SettingsRow(Icons.Default.DataUsage, tr("Pemakaian AI", "AI usage"), "settings_usage") { open("usage") }
             SettingsDivider()
             SettingsRow(Icons.Default.Security, "Security Guard", "settings_guard") { open("guard") }
+            SettingsDivider()
+            SettingsRow(Icons.Default.Language, "Nginx & Docker", "settings_web") { open("web") }
             SettingsDivider()
             SettingsRow(Icons.Default.Notifications, tr("Peringatan server", "Server alerts"), "settings_alerts") { open("alerts") }
             SettingsDivider()

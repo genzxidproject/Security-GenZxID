@@ -1,4 +1,4 @@
-# Security Guard
+# Security Guard, Nginx and Docker
 
 Two independent parts. Both only read: neither blocks an address or changes the firewall.
 
@@ -27,7 +27,19 @@ Limits:
 - A local user who runs their own program named `sshd` can write misleading journal entries.
 - Attacks spread over many addresses, each under the limit, raise no warning.
 - The app reads at most the newest 2000 entries, the service 5000, and says so in the app when reached.
-- Nginx and Docker monitoring are not part of this stage.
+
+## Nginx and Docker
+
+In the app: **Settings → Nginx & Docker → Check now**. Watch Nginx with its switch, and containers
+with the switch beside each (at most 10).
+
+- **Nginx:** the `nginx` systemd service, and 5xx answers of the last 10 minutes in
+  `/var/log/nginx/access.log` (default "combined" style format). Nginx running inside a container, a
+  different log path (app) or a custom format is not read; watch the container instead. Reading the
+  log needs root or the `adm` group.
+- **Docker:** `docker ps`. A watched container raises an alert when it is not running, is unhealthy
+  or is gone, seen twice in a row. Unwatched containers never alert. Needs an account that may use
+  Docker.
 
 ## In the app
 
@@ -82,9 +94,28 @@ Remove:
 ```sh
 sudo systemctl disable --now genzxid-guard.timer
 sudo rm /etc/systemd/system/genzxid-guard.{service,timer} /etc/systemd/system/genzxid-guard-probe.service
-sudo rm -r /usr/local/lib/genzxid-guard /etc/genzxid-guard /var/lib/private/genzxid-guard
+sudo rm -r /usr/local/lib/genzxid-guard /etc/genzxid-guard /var/lib/private/genzxid-guard   # includes probe.env
 sudo systemctl daemon-reload
 ```
+
+## Nginx and Docker in the VPS service (optional)
+
+Off unless you create `probe.env`. No secrets belong in it.
+
+```sh
+sudo install -m 644 -o root -g root probe.env.example /etc/genzxid-guard/probe.env
+sudoedit /etc/genzxid-guard/probe.env      # NGINX_WATCH=yes, DOCKER_CONTAINERS=web,db
+```
+
+If the guard was installed from an earlier release, first copy the new `genzxid_guard.py` and both
+`.service` files as above and run `sudo systemctl daemon-reload`.
+
+The probe joins the `adm` group to read the access log and keeps only a count.
+
+**Docker access is root access.** Whoever can use the Docker socket can control the whole server,
+and no systemd setting of this probe limits that once connected. The script only runs `docker ps`
+and only when `DOCKER_CONTAINERS` is set. The probe has no internet access and no token. If you do
+not accept this, leave `DOCKER_CONTAINERS` empty.
 
 ## Blocking (optional, Fail2Ban)
 

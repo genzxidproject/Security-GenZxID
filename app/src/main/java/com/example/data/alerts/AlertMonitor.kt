@@ -70,6 +70,7 @@ internal class AlertMonitor(
     private val watch = ConnectionWatch(alerts)
     private val watched = ServiceWatchStore(context)
     private val guarded = com.example.data.guard.GuardStore(context)
+    private val webWatched = com.example.data.web.WebWatchStore(context)
 
     fun start(scope: CoroutineScope) {
         scope.launch {
@@ -95,6 +96,7 @@ internal class AlertMonitor(
                 if (alerts.enabled) try {
                     (checker.urls() + checker.backups(manager)).forEach { postAlert(app, it) }
                     guard()
+                    web()
                 } catch (cancel: CancellationException) {
                     throw cancel
                 } catch (error: Exception) {
@@ -140,6 +142,27 @@ internal class AlertMonitor(
                     if (tab.lastConfig?.serverId != config.serverId || !guarded.watched(config.serverId)) return@launch
                     com.example.data.guard.GuardResults.byServer[config.serverId] = report
                     com.example.data.guard.guardAlerts(report, config.serverId, guarded, alerts) { nameOf(config) }.forEach { postAlert(app, it) }
+                }
+            }
+    }
+
+    /** Nginx and the chosen Docker containers, only on servers where something is watched. */
+    internal suspend fun web() = coroutineScope {
+        if (!alerts.enabled) return@coroutineScope
+        manager.sessions.value.filter { !it.isLocal && it.connectionState.value is TerminalConnectionState.Connected }
+            .distinctBy { it.lastConfig?.serverId }.forEach { tab ->
+                val config = tab.lastConfig?.takeIf { webWatched.watchesAnything(it.serverId) } ?: return@forEach
+                launch {
+                    val report = try {
+                        tab.webStatus()
+                    } catch (cancel: CancellationException) {
+                        throw cancel
+                    } catch (_: Exception) {
+                        return@launch // Unknown is not a state.
+                    }
+                    if (tab.lastConfig?.serverId != config.serverId) return@launch
+                    com.example.data.web.WebResults.byServer[config.serverId] = report
+                    com.example.data.web.webAlerts(report, config.serverId, webWatched, alerts) { nameOf(config) }.forEach { postAlert(app, it) }
                 }
             }
     }
@@ -260,6 +283,12 @@ internal fun describe(event: AlertEvent, english: Boolean): String = when (event
         else { if (english) "Fail2Ban is active again" else "Fail2Ban aktif lagi" }
     AlertKind.FIREWALL -> if (event.raised) { if (english) "No firewall on the server" else "Server tanpa firewall" }
         else { if (english) "Firewall is active again" else "Firewall aktif lagi" }
+    AlertKind.NGINX_DOWN -> if (event.raised) { if (english) "Nginx is not running" else "Nginx tidak berjalan" }
+        else { if (english) "Nginx is running again" else "Nginx berjalan lagi" }
+    AlertKind.NGINX_ERRORS -> if (event.raised) { if (english) "Nginx server errors (5xx): ${event.percent}" else "Galat server Nginx (5xx): ${event.percent}" }
+        else { if (english) "Nginx server errors have calmed down" else "Galat server Nginx sudah mereda" }
+    AlertKind.CONTAINER -> if (event.raised) { if (english) "Container stopped or unhealthy" else "Container berhenti atau tidak sehat" }
+        else { if (english) "Container is healthy again" else "Container normal lagi" }
     AlertKind.CPU, AlertKind.MEMORY, AlertKind.DISK -> {
         val metric = when (event.kind) { AlertKind.CPU -> "CPU"; AlertKind.MEMORY -> "RAM"; else -> "Disk /" }
         if (event.raised) { if (english) "$metric high: ${event.percent}%" else "$metric tinggi: ${event.percent}%" }

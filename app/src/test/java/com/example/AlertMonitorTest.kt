@@ -167,4 +167,39 @@ class AlertMonitorTest {
             server.stop(true)
         }
     }
+
+    @Test fun webIsReadOnlyWhereSomethingIsWatched() = runBlocking {
+        SshTrust.initialize(context)
+        val commands = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val server = server { command ->
+            commands += command
+            "now 1735000000\nnginx failed\ndocker missing\nweb done\n"
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val trust = scope.launch { SshTrust.pending.collect { it?.answer?.complete(true) } }
+        val manager = SshTerminalManager(scope)
+        val alerts = ServerAlerts(context).apply { enabled = true }
+        val store = com.example.data.web.WebWatchStore(context)
+        val history = MetricHistoryStore(context)
+        val monitor = AlertMonitor(context, manager, alerts, history = history)
+        val config = ServerConfig("127.0.0.1", server.port, "test", "test-password")
+        try {
+            val tab = manager.createSession()
+            tab.connect(config)
+            withTimeout(15_000) { while (tab.connectionState.value !is TerminalConnectionState.Connected) delay(20) }
+            monitor.web()
+            assertTrue("nothing watched, nothing asked", commands.none { "web done" in it })
+            store.setNginx(config.serverId, true, alerts)
+            repeat(4) { monitor.web() }
+            assertEquals(listOf(AlertKind.NGINX_DOWN), alerts.history().map { it.kind })
+        } finally {
+            store.setNginx(config.serverId, false, alerts)
+            alerts.enabled = false
+            manager.destroy()
+            trust.cancel()
+            scope.cancel()
+            history.close()
+            server.stop(true)
+        }
+    }
 }

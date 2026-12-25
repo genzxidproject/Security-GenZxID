@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 private fun time(value: Long) = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(value))
 
 @Composable
-private fun GuardCard(tag: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun GuardCard(tag: String, content: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.fillMaxWidth().testTag(tag), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface,
         border = glassBorder()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
@@ -34,11 +34,11 @@ private fun GuardCard(tag: String, content: @Composable ColumnScope.() -> Unit) 
 }
 
 @Composable
-private fun GuardTitle(text: String, color: Color = MaterialTheme.colorScheme.onSurface) =
+internal fun GuardTitle(text: String, color: Color = MaterialTheme.colorScheme.onSurface) =
     Text(text, fontWeight = FontWeight.SemiBold, color = color)
 
 @Composable
-private fun GuardNote(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) =
+internal fun GuardNote(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) =
     Text(text, style = MaterialTheme.typography.bodySmall, color = color)
 
 @Composable

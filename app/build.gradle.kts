@@ -67,8 +67,8 @@ android {
     applicationId = "com.aistudio.homeserver.thns"
     minSdk = 24
     targetSdk = 36
-    versionCode = 24
-    versionName = "1.17.0"
+    versionCode = 25
+    versionName = "1.18.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

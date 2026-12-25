@@ -87,7 +87,37 @@ class SecurityGuardTest(unittest.TestCase):
             self.assertIn(line, main)
         self.assertIn('CapabilityBoundingSet=CAP_NET_ADMIN\n', probe)
         self.assertIn('IPAddressDeny=any', probe)
-        self.assertNotIn('EnvironmentFile', probe)
+        self.assertNotIn('guard.env', probe)
+
+    def test_access_log_counts_only_recent_server_errors(self):
+        def line(at, status, path='/', user='-'):
+            return f'192.0.2.1 - {user} [{at}] "GET {path} HTTP/1.1" {status} 10 "-" "x"\n'
+        recent, old = '24/Dec/2024:00:26:00 +0000', '23/Dec/2024:00:00:00 +0000'
+        text = (line(recent, 502) + line(recent, 500, user='a [b] c') + line(recent, 200, path='/?q=502') + line(recent, 404)
+                + line(old, 503))
+        self.assertEqual(2, guard.server_errors(text, NOW))
+        self.assertEqual(0, guard.server_errors('', NOW))
+        self.assertIsNone(guard.server_errors('custom format 500\n', NOW))
+        self.assertIsNone(guard.read_tail('/nonexistent/access.log'))
+
+    def test_containers_and_unwatched_web(self):
+        listing = 'web|running|Up 2 hours (healthy)\ndb|running|Up 1 minute (unhealthy)\nold|exited|Exited (0) 1 day ago\n'
+        self.assertEqual({'web': False, 'db': True, 'old': True, 'gone': True},
+                         guard.container_states(listing, ['web', 'db', 'old', 'gone']))
+        self.assertIsNone(guard.container_states(None, ['web']))
+        self.assertEqual({}, guard.web_facts({}, NOW))
+        with self.assertRaises(ValueError):
+            guard.parse_containers('web, --all')
+
+    def test_web_alerts_once_and_recovers(self):
+        sent, state = [], {}
+        bad = {'nginx': False, 'nginx_errors': 12, 'containers': {'db': True}}
+        good = {'nginx': True, 'nginx_errors': 0, 'containers': {'db': False}}
+        for facts in (bad, bad, bad, {'containers': None, 'nginx': None}, good, good):
+            state = guard.evaluate(state, 'vps', None, NOW, 5, 10, [], facts, lambda m: sent.append(m) or True)
+        self.assertEqual(6, len(sent))
+        self.assertIn('12 galat server Nginx', sent[0])
+        self.assertIn('container db berhenti', sent[2])
 
 
 if __name__ == '__main__':

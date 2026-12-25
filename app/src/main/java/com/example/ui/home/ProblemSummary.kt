@@ -29,7 +29,8 @@ import kotlinx.coroutines.delay
 
 private const val SHORT_LIST = 3
 private val readOverSsh = setOf(AlertKind.CPU, AlertKind.MEMORY, AlertKind.DISK, AlertKind.BACKUP, AlertKind.SERVICE,
-    AlertKind.LOGIN_FAILURES, AlertKind.LOGIN_BREACH, AlertKind.FAIL2BAN, AlertKind.FIREWALL)
+    AlertKind.LOGIN_FAILURES, AlertKind.LOGIN_BREACH, AlertKind.FAIL2BAN, AlertKind.FIREWALL,
+    AlertKind.NGINX_DOWN, AlertKind.NGINX_ERRORS, AlertKind.CONTAINER)
 
 /** Unrecovered alerts of every server, as last recorded by Server alerts. It checks nothing itself. */
 @Composable
@@ -47,9 +48,11 @@ internal fun ProblemSummary(manager: SshTerminalManager, active: Boolean, onAler
     }
     val connected = connectedServers(manager).map { it.first }.toSet()
     val watched = remember(context) { ServiceWatchStore(context) }
+    val webWatched = remember(context) { com.example.data.web.WebWatchStore(context) }
     val known = remember(connected, problems) {
         connected.map { ServerAlerts.id(it) }.toSet() +
-            connected.flatMap { server -> watched.units(server).map { ServerAlerts.id(ServiceWatchStore.target(server, it)) } }
+            connected.flatMap { server -> watched.units(server).map { ServerAlerts.id(ServiceWatchStore.target(server, it)) } } +
+            connected.flatMap { server -> webWatched.containers(server).map { ServerAlerts.id(com.example.data.web.WebWatchStore.target(server, it)) } }
     }
     ProblemCard(enabled, problems, known, connected.size, onAlerts) { alerts.hide(it); problems = alerts.problems() }
 }

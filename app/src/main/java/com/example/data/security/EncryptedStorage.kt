@@ -306,6 +306,7 @@ class EncryptedStorage(context: Context) {
                 alerts.forget(it, *com.example.data.alerts.AlertKind.entries.toTypedArray())
                 alerts.unmute(it)
                 com.example.data.guard.GuardStore(appContext).remove(it)
+                com.example.data.web.WebWatchStore(appContext).clear(it, alerts)
                 com.example.data.monitor.ServiceWatchStore(appContext).clear(it, alerts)
             }
         saveProfileIds(currentProfiles.map { it.id })

@@ -83,6 +83,7 @@ class SshTerminalSession(
     }
 
     // All read-only.
+    internal suspend fun webStatus() = probe { readWeb(it) }
     internal suspend fun securityGuard() = probe { readGuard(it) }
     internal suspend fun securityAudit() = probe { readSecurityAudit(it) }
     internal suspend fun services() = probe { readServices(it) }

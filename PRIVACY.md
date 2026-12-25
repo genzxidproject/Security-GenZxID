@@ -90,6 +90,10 @@ Nothing is monitored until you add it. URL checks send a plain request from this
 
 Check now, and about every five minutes for a server you chose to guard while Server alerts are on, sends one read-only command over your open SSH session. It reads the sshd journal entries of the last 24 hours (login names and source addresses), Fail2Ban state and firewall state. These results stay in memory and are not written to the phone. Alert history stores the profile name, type, time and number of failed attempts. The guarded servers (as hashes) and the administrator addresses you enter are stored in app-private preferences, excluded from Android backup. The optional VPS service sends warnings, including source addresses, to Telegram.
 
+## Nginx and Docker monitoring
+
+Check now, and about every five minutes for a server where you watch something while Server alerts are on, sends one read-only command over your open SSH session: the Nginx service state, the time and status code (no address or URL) of the last 5000 access log lines, and container names, states and status text from `docker ps`. Results stay in memory. The watched container names and server hashes are stored in app-private preferences. The optional VPS service sends warnings with container names and error counts to Telegram.
+
 ## Security audit and systemd services
 
 The audit runs only when you tap the button. It sends one read-only command over your open SSH session and reads SSH login settings, firewall state, listening TCP ports, pending apt updates and accounts with root rights. The result stays in memory and is gone when the app process ends. The services page lists systemd units and, when you open one, its last 100 log lines, which are not saved. The names of services you star are stored on this device with a hash of the server address and, with Server alerts on, checked about every 30 seconds. None of this is sent anywhere.
