@@ -1,27 +1,27 @@
-<!-- hermes-version-code: 23 -->
+<!-- hermes-version-code: 24 -->
 
 ### Fitur baru
-- Tidak ada fitur baru; rilis ini berisi perbaikan.
+- Security Guard: deteksi login SSH gagal berulang dan login berhasil dari alamat yang sama.
+- Riwayat login SSH 24 jam terakhir dengan waktu dan sumber kejadian.
+- Status Fail2Ban dan firewall, serta daftar alamat administrator yang tidak memicu peringatan.
+- Layanan VPS opsional yang mengirim peringatan Security Guard ke Telegram.
 
 ### Perbaikan
-- Ringkasan di Dasbor tidak lagi menulis tidak ada server tersambung saat SSH aktif.
-- Audit keamanan langsung menampilkan server yang tersambung setelah halaman dibuka.
-- Layanan systemd langsung menampilkan server yang tersambung setelah halaman dibuka.
+- Tidak ada perbaikan lain di rilis ini.
 
 ### Perubahan UI
-- Header Dasbor diberi jarak agar logo dan alamat server tidak berdempetan.
-- Teks menu Pengaturan kini sejajar.
-- Tulisan jaringan privat di layar kunci dihapus karena tidak selalu benar.
+- Halaman Security Guard bergaya Obsidian Glass di Pengaturan.
+- Menu Audit keamanan memakai ikon sendiri agar berbeda dari Security Guard.
 
 ### New features
-- No new features; this release contains fixes.
+- Security Guard: detects repeated failed SSH logins and a successful login from the same address.
+- SSH login history of the last 24 hours with time and source.
+- Fail2Ban and firewall state, and administrator addresses that raise no alert.
+- An optional VPS service that sends Security Guard warnings to Telegram.
 
 ### Fixes
-- The Dashboard summary no longer says no server is connected while SSH is active.
-- The security audit shows a server that connects after the page was opened.
-- Systemd services shows a server that connects after the page was opened.
+- No other fixes in this release.
 
 ### UI changes
-- The Dashboard header has more room, so the logo and server address are not crowded.
-- Titles in Settings are aligned.
-- The private network line on the lock screen was removed because it was not always true.
+- An Obsidian Glass Security Guard page in Settings.
+- Security audit has its own icon, so it differs from Security Guard.

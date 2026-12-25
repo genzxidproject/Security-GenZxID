@@ -28,7 +28,8 @@ import java.util.Date
 import kotlinx.coroutines.delay
 
 private const val SHORT_LIST = 3
-private val readOverSsh = setOf(AlertKind.CPU, AlertKind.MEMORY, AlertKind.DISK, AlertKind.BACKUP, AlertKind.SERVICE)
+private val readOverSsh = setOf(AlertKind.CPU, AlertKind.MEMORY, AlertKind.DISK, AlertKind.BACKUP, AlertKind.SERVICE,
+    AlertKind.LOGIN_FAILURES, AlertKind.LOGIN_BREACH, AlertKind.FAIL2BAN, AlertKind.FIREWALL)
 
 /** Unrecovered alerts of every server, as last recorded by Server alerts. It checks nothing itself. */
 @Composable

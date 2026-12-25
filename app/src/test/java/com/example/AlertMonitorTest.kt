@@ -129,4 +129,42 @@ class AlertMonitorTest {
             server.stop(true)
         }
     }
+
+    @Test fun guardReadsOnlyWatchedServersAndAlertsOnce() = runBlocking {
+        SshTrust.initialize(context)
+        val commands = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val server = server { command ->
+            commands += command
+            "now 1735000000\njournal yes\n" + (1..6).joinToString("") {
+                "log 1734999900.0 vps sshd[$it]: Failed password for root from 198.51.100.9 port $it ssh2\n"
+            } + "guard done\n"
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val trust = scope.launch { SshTrust.pending.collect { it?.answer?.complete(true) } }
+        val manager = SshTerminalManager(scope)
+        val alerts = ServerAlerts(context).apply { enabled = true }
+        val store = com.example.data.guard.GuardStore(context)
+        val history = MetricHistoryStore(context)
+        val monitor = AlertMonitor(context, manager, alerts, history = history)
+        val config = ServerConfig("127.0.0.1", server.port, "test", "test-password")
+        try {
+            val tab = manager.createSession()
+            tab.connect(config)
+            withTimeout(15_000) { while (tab.connectionState.value !is TerminalConnectionState.Connected) delay(20) }
+            monitor.guard()
+            assertTrue("not watched, nothing asked", commands.none { "guard done" in it })
+            store.setWatched(config.serverId, true, alerts)
+            repeat(3) { monitor.guard() }
+            assertEquals(listOf(AlertKind.LOGIN_FAILURES), alerts.history().map { it.kind })
+            assertEquals(6, alerts.history().single().percent)
+        } finally {
+            store.setWatched(config.serverId, false, alerts)
+            alerts.enabled = false
+            manager.destroy()
+            trust.cancel()
+            scope.cancel()
+            history.close()
+            server.stop(true)
+        }
+    }
 }

@@ -541,6 +541,7 @@ fun SettingsScreen(
                 "monitoring" -> item("monitoring") { MonitoringPanel(isTabActive) }
                 "services" -> item("services") { ServicesPanel(isTabActive) }
                 "audit" -> item("audit") { AuditPanel() }
+                "guard" -> item("guard") { GuardPanel() }
                 "about" -> {
                     item("security") {
                         SettingsGroup("Security GenZxID · ${BuildConfig.VERSION_NAME}") {

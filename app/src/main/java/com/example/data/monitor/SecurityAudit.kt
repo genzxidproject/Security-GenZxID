@@ -1,5 +1,16 @@
 package com.example.data.monitor
 
+/** ufw, firewalld and, as root, the packet filter rules. */
+internal const val FIREWALL_COMMAND = """awk -F= '/^ENABLED=/{print "ufw", ${'$'}2}' /etc/ufw/ufw.conf 2>/dev/null
+echo "unit firewalld ${'$'}(systemctl is-active firewalld 2>/dev/null)"
+if [ "${'$'}(id -u)" = 0 ]; then
+  if [ -d /sys/module/nf_tables ] && command -v nft >/dev/null; then
+    rules=${'$'}(nft list ruleset 2>/dev/null) && printf '%s\n' "${'$'}rules" | awk '/hook input/ && /policy drop/{p=1} /(^|[ \t])(drop|reject)([ \t;]|${'$'})/{d=1} END{print "rules", p+0, d+0}'
+  elif grep -qx filter /proc/net/ip_tables_names 2>/dev/null; then
+    rules=${'$'}(iptables -S 2>/dev/null) && printf '%s\n' "${'$'}rules" | awk '/^-P INPUT DROP/{p=1} /^-A .*-j (DROP|REJECT)/{d=1} END{print "rules", p+0, d+0}'
+  fi
+fi"""
+
 /**
  * Read-only facts about a Linux server, using only what the account may already read. No sudo, no
  * package list refresh, and apt runs as a simulation without writing its cache. A fact that could
@@ -8,15 +19,8 @@ package com.example.data.monitor
 internal const val AUDIT_COMMAND = """export LC_ALL=C PATH="${'$'}PATH:/usr/sbin:/sbin"
 echo "uid ${'$'}(id -u)"
 sshd -T 2>/dev/null | awk '/^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|challengeresponseauthentication|usepam) /{print "sshd", ${'$'}1, ${'$'}2}'
-awk -F= '/^ENABLED=/{print "ufw", ${'$'}2}' /etc/ufw/ufw.conf 2>/dev/null
-for u in firewalld fail2ban crowdsec sshguard; do echo "unit ${'$'}u ${'$'}(systemctl is-active ${'$'}u 2>/dev/null)"; done
-if [ "${'$'}(id -u)" = 0 ]; then
-  if [ -d /sys/module/nf_tables ] && command -v nft >/dev/null; then
-    rules=${'$'}(nft list ruleset 2>/dev/null) && printf '%s\n' "${'$'}rules" | awk '/hook input/ && /policy drop/{p=1} /(^|[ \t])(drop|reject)([ \t;]|${'$'})/{d=1} END{print "rules", p+0, d+0}'
-  elif grep -qx filter /proc/net/ip_tables_names 2>/dev/null; then
-    rules=${'$'}(iptables -S 2>/dev/null) && printf '%s\n' "${'$'}rules" | awk '/^-P INPUT DROP/{p=1} /^-A .*-j (DROP|REJECT)/{d=1} END{print "rules", p+0, d+0}'
-  fi
-fi
+$FIREWALL_COMMAND
+for u in fail2ban crowdsec sshguard; do echo "unit ${'$'}u ${'$'}(systemctl is-active ${'$'}u 2>/dev/null)"; done
 if command -v apt-get >/dev/null; then
   if sim=${'$'}(apt-get -s -o Debug::NoLocking=true -o Dir::Cache::pkgcache="" -o Dir::Cache::srcpkgcache="" dist-upgrade 2>/dev/null); then
     printf '%s\n' "${'$'}sim" | awk '/^Inst /{n++; if (tolower(${'$'}0) ~ /security/) s++} END{print "updates", n+0, s+0}'

@@ -69,6 +69,7 @@ internal class AlertMonitor(
     private val app = context.applicationContext
     private val watch = ConnectionWatch(alerts)
     private val watched = ServiceWatchStore(context)
+    private val guarded = com.example.data.guard.GuardStore(context)
 
     fun start(scope: CoroutineScope) {
         scope.launch {
@@ -93,6 +94,7 @@ internal class AlertMonitor(
             while (true) {
                 if (alerts.enabled) try {
                     (checker.urls() + checker.backups(manager)).forEach { postAlert(app, it) }
+                    guard()
                 } catch (cancel: CancellationException) {
                     throw cancel
                 } catch (error: Exception) {
@@ -117,6 +119,27 @@ internal class AlertMonitor(
                 tab.lastConfig?.let { config ->
                     launch { sample(tab, config) }
                     launch { services(tab, config) }
+                }
+            }
+    }
+
+    /** Security Guard of every connected server the user chose to watch. */
+    internal suspend fun guard() = coroutineScope {
+        if (!alerts.enabled) return@coroutineScope
+        manager.sessions.value.filter { !it.isLocal && it.connectionState.value is TerminalConnectionState.Connected }
+            .distinctBy { it.lastConfig?.serverId }.forEach { tab ->
+                val config = tab.lastConfig?.takeIf { guarded.watched(it.serverId) } ?: return@forEach
+                launch {
+                    val report = try {
+                        tab.securityGuard()
+                    } catch (cancel: CancellationException) {
+                        throw cancel
+                    } catch (_: Exception) {
+                        return@launch // Unknown is not a state.
+                    }
+                    if (tab.lastConfig?.serverId != config.serverId || !guarded.watched(config.serverId)) return@launch
+                    com.example.data.guard.GuardResults.byServer[config.serverId] = report
+                    com.example.data.guard.guardAlerts(report, config.serverId, guarded, alerts) { nameOf(config) }.forEach { postAlert(app, it) }
                 }
             }
     }
@@ -229,6 +252,14 @@ internal fun describe(event: AlertEvent, english: Boolean): String = when (event
         else { if (english) "SSH port answers again" else "Port SSH menjawab lagi" }
     AlertKind.SERVICE -> if (event.raised) { if (english) "Service is not running" else "Layanan tidak berjalan" }
         else { if (english) "Service is running again" else "Layanan berjalan lagi" }
+    AlertKind.LOGIN_FAILURES -> if (event.raised) { if (english) "Repeated failed SSH logins: ${event.percent}" else "Login SSH gagal berulang: ${event.percent} kali" }
+        else { if (english) "Failed SSH logins have calmed down" else "Login SSH gagal sudah mereda" }
+    AlertKind.LOGIN_BREACH -> if (event.raised) { if (english) "Successful login from an address that kept failing" else "Login berhasil dari alamat yang berulang gagal" }
+        else { if (english) "No such login in the last 24 hours" else "Tidak ada lagi login seperti itu dalam 24 jam" }
+    AlertKind.FAIL2BAN -> if (event.raised) { if (english) "Fail2Ban is not active" else "Fail2Ban tidak aktif" }
+        else { if (english) "Fail2Ban is active again" else "Fail2Ban aktif lagi" }
+    AlertKind.FIREWALL -> if (event.raised) { if (english) "No firewall on the server" else "Server tanpa firewall" }
+        else { if (english) "Firewall is active again" else "Firewall aktif lagi" }
     AlertKind.CPU, AlertKind.MEMORY, AlertKind.DISK -> {
         val metric = when (event.kind) { AlertKind.CPU -> "CPU"; AlertKind.MEMORY -> "RAM"; else -> "Disk /" }
         if (event.raised) { if (english) "$metric high: ${event.percent}%" else "$metric tinggi: ${event.percent}%" }

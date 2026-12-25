@@ -17,6 +17,7 @@ Already installed? Open **Settings → App updates → Check for updates**. Upda
 - **Files.** Browse, upload and download over SFTP, edit small text files and change permissions.
 - **Hermes.** Chat with the AI provider you choose, or an agent on your own server. Commands need your confirmation.
 - **Security audit and services.** A read-only check of SSH, firewall, ports and updates, and the status and logs of [systemd services](docs/server-inspection.md).
+- **Security Guard.** Repeated failed SSH logins, login history, Fail2Ban and firewall state, with alerts on the phone. An optional [VPS service](docs/security-guard.md) sends them to Telegram while the app is closed.
 - **Alerts and monitoring.** Lost connections, CPU/RAM/disk limits, stopped services, URLs, certificates and backup status. An optional [server agent](docs/server-agent.md) covers the time the app is closed.
 
 ## Security

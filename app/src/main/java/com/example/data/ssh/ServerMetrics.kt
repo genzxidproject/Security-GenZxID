@@ -134,6 +134,9 @@ internal suspend fun readServiceDetail(session: Session, name: String): com.exam
 internal suspend fun readServiceLogs(session: Session, name: String): String =
     readProbe(session, com.example.data.monitor.serviceLogsCommand(name), 96 * 1024).trimEnd('\n', '\r')
 
+internal suspend fun readGuard(session: Session): com.example.data.guard.GuardReport =
+    com.example.data.guard.parseGuard(readProbe(session, com.example.data.guard.GUARD_COMMAND, 768 * 1024, timeoutMs = 45_000))
+
 internal suspend fun readContainers(session: Session): List<DockerContainer> = withContext(Dispatchers.IO) {
     parseContainers(readProbe(session, DOCKER_COMMAND, 128 * 1024))
 }

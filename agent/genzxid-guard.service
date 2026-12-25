@@ -1,0 +1,32 @@
+[Unit]
+Description=Security GenZxID guard (unprivileged: reads the sshd journal, sends Telegram)
+After=network-online.target genzxid-guard-probe.service
+Wants=network-online.target genzxid-guard-probe.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/genzxid-guard/genzxid_guard.py
+# systemd reads this root-only file and hands the values to the unprivileged process.
+EnvironmentFile=/etc/genzxid-guard/guard.env
+# A temporary account with no home, shell or password. Its one group may read the journal.
+DynamicUser=yes
+SupplementaryGroups=systemd-journal
+StateDirectory=genzxid-guard
+TimeoutStartSec=180
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+UMask=0077

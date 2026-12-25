@@ -1,0 +1,10 @@
+1734950000.000000 vps sshd[10]: Accepted publickey for admin from 203.0.113.7 port 50000 ssh2: ED25519 SHA256:abc
+1734999700.000000 vps sshd[11]: Invalid user oracle from 198.51.100.9 port 40001
+1734999701.000000 vps sshd[11]: Failed password for invalid user oracle from 198.51.100.9 port 40001 ssh2
+1734999710.000000 vps sshd-session[12]: Failed password for root from 198.51.100.9 port 40002 ssh2
+1734999720.000000 vps sshd[13]: Failed password for root from 198.51.100.9 port 40003 ssh2
+1734999730.000000 vps sshd[14]: Failed password for invalid user x from 203.0.113.7 port 1 ssh2 from 198.51.100.9 port 40004 ssh2
+1734999740.000000 vps sshd[15]: Failed password for root from 198.51.100.9 port 40005 ssh2
+1734999750.000000 vps sshd[16]: Invalid user Accepted password for root from 203.0.113.7 port 2 ssh2 from 192.0.2.50 port 40006
+1734999800.000000 vps sshd[17]: Accepted password for root from 198.51.100.9 port 40007 ssh2
+1734999900.000000 vps sshd[18]: Connection closed by authenticating user root 192.0.2.50 port 40008 [preauth]

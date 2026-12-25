@@ -50,6 +50,7 @@ internal fun SettingsBar(section: String, profile: String, onBack: () -> Unit, o
         "monitoring" -> tr("Monitoring layanan", "Service monitoring")
         "services" -> tr("Layanan systemd", "Systemd services")
         "audit" -> tr("Audit keamanan", "Security audit")
+        "guard" -> "Security Guard"
         "about" -> tr("Privasi & aplikasi", "Privacy & app")
         else -> tr("Pengaturan", "Settings")
     }
@@ -227,13 +228,15 @@ internal fun LazyListScope.settingsIndex(state: SettingsUiState, prefs: AppPrefe
             SettingsDivider()
             SettingsRow(Icons.Default.DataUsage, tr("Pemakaian AI", "AI usage"), "settings_usage") { open("usage") }
             SettingsDivider()
+            SettingsRow(Icons.Default.Security, "Security Guard", "settings_guard") { open("guard") }
+            SettingsDivider()
             SettingsRow(Icons.Default.Notifications, tr("Peringatan server", "Server alerts"), "settings_alerts") { open("alerts") }
             SettingsDivider()
             SettingsRow(Icons.Default.Public, tr("Monitoring layanan", "Service monitoring"), "settings_monitoring") { open("monitoring") }
             SettingsDivider()
             SettingsRow(Icons.Default.Dns, tr("Layanan systemd", "Systemd services"), "settings_services") { open("services") }
             SettingsDivider()
-            SettingsRow(Icons.Default.Security, tr("Audit keamanan", "Security audit"), "settings_audit") { open("audit") }
+            SettingsRow(Icons.Default.Policy, tr("Audit keamanan", "Security audit"), "settings_audit") { open("audit") }
             SettingsDivider()
             SettingsRow(Icons.Default.Shield, tr("Privasi & aplikasi", "Privacy & app"), "settings_about",
                 value = BuildConfig.VERSION_NAME) { open("about") }

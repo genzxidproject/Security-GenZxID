@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 
 /** Shows [content] for one server that is connected right now, with a choice when there are several. */
 @Composable
-private fun ConnectedServer(content: @Composable (server: String, session: SshTerminalSession) -> Unit) {
+internal fun ConnectedServer(content: @Composable (server: String, session: SshTerminalSession) -> Unit) {
     val context = LocalContext.current
     val manager = remember(context) { SshSessionHost.manager(context) }
     val names = remember(context) { EncryptedStorage(context).loadProfiles().associate { it.config.serverId to it.name } }

@@ -1,0 +1,12 @@
+# OPTIONAL BLOCKING. Read "Recovery" in docs/security-guard.md first and keep a console open.
+# Replace ADMIN_ADDRESS with the address you administer from, then copy to
+# /etc/fail2ban/jail.d/genzxid.local
+[DEFAULT]
+ignoreip = 127.0.0.1/8 ::1 ADMIN_ADDRESS
+
+[sshd]
+enabled = true
+maxretry = 5
+findtime = 10m
+# Short on purpose, so a mistake ends by itself.
+bantime = 15m
